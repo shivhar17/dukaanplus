@@ -14,7 +14,13 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import type { GroceryProduct, OrderStatus, PaymentMethod } from '../../types';
-import { buildWhatsAppLink, formatINR, getTodayISO, makeSvgIllustration } from '../../utils/helpers';
+import {
+  buildWhatsAppLink,
+  formatINR,
+  getShareableStoreUrl,
+  getTodayISO,
+  makeSvgIllustration,
+} from '../../utils/helpers';
 
 interface GroceryDashboardProps {
   activeTab: string;
@@ -27,6 +33,7 @@ export const GroceryDashboard: React.FC<GroceryDashboardProps> = ({
 }) => {
   const {
     activeBusiness,
+    isFirebaseLive,
     addProduct,
     updateProduct,
     deleteProduct,
@@ -169,7 +176,7 @@ export const GroceryDashboard: React.FC<GroceryDashboardProps> = ({
     return matchSearch && matchCat;
   });
 
-  const storeUrl = `${window.location.origin}/store/${profile.slug}`;
+  const storeUrl = getShareableStoreUrl(activeBusiness, isFirebaseLive);
 
   return (
     <div className="space-y-6">

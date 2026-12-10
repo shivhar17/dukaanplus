@@ -12,9 +12,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import type { StorefrontConfig } from '../../types';
-import { encodeStoreSnapshot, formatINR } from '../../utils/helpers';
-
-const SEEDED_IDS = new Set(['biz-sharma-kirana', 'biz-glow-grace', 'biz-quickfix-care']);
+import { getShareableStorePath, getShareableStoreUrl, formatINR } from '../../utils/helpers';
 
 const THEME_PRESETS = [
   { name: 'Emerald Fresh', color: '#059669' },
@@ -35,10 +33,9 @@ export const StorefrontCustomizer: React.FC = () => {
   const sf = profile.storefront;
 
   const baseStoreUrl = `${window.location.origin}/store/${profile.slug}`;
-  const isCustomLocal = !isFirebaseLive && !SEEDED_IDS.has(profile.id);
-  const storeUrl = isCustomLocal
-    ? `${baseStoreUrl}?s=${encodeStoreSnapshot(activeBusiness)}`
-    : baseStoreUrl;
+  const isCustomLocal = !isFirebaseLive && !['biz-sharma-kirana', 'biz-glow-grace', 'biz-quickfix-care'].includes(profile.id);
+  const storeUrl = getShareableStoreUrl(activeBusiness, isFirebaseLive);
+  const storePath = getShareableStorePath(activeBusiness, isFirebaseLive);
 
   const handleCopyUrl = () => {
     navigator.clipboard.writeText(storeUrl);
@@ -126,7 +123,7 @@ export const StorefrontCustomizer: React.FC = () => {
               <Copy size={14} /> {copied ? 'Copied!' : 'Copy Share Link'}
             </button>
             <a
-              href={`/store/${profile.slug}`}
+              href={storePath}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700"

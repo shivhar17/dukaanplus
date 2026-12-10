@@ -668,8 +668,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const hydrateSharedBusiness = (biz: BusinessWorkspaceData) => {
     setWorkspaces((prev) => {
-      if (prev[biz.profile.id]) return prev;
-      const next = { ...prev, [biz.profile.id]: biz };
+      const existing = prev[biz.profile.id];
+      const merged: BusinessWorkspaceData = existing
+        ? {
+            ...existing,
+            profile: biz.profile,
+            groceryCategories:
+              biz.groceryCategories.length > 0 ? biz.groceryCategories : existing.groceryCategories,
+            products: biz.products.length > 0 ? biz.products : existing.products,
+            salonServices:
+              biz.salonServices.length > 0 ? biz.salonServices : existing.salonServices,
+            staff: biz.staff.length > 0 ? biz.staff : existing.staff,
+            repairServices:
+              biz.repairServices.length > 0 ? biz.repairServices : existing.repairServices,
+          }
+        : biz;
+
+      if (existing && JSON.stringify(existing) === JSON.stringify(merged)) {
+        return prev;
+      }
+
+      const next = { ...prev, [biz.profile.id]: merged };
       try {
         localStorage.setItem(STORAGE_WORKSPACES_KEY, JSON.stringify(next));
       } catch {

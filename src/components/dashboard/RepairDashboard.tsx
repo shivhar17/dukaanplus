@@ -11,7 +11,13 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import type { RepairStatus } from '../../types';
-import { buildWhatsAppLink, formatINR, getTodayISO, getTomorrowISO } from '../../utils/helpers';
+import {
+  buildWhatsAppLink,
+  formatINR,
+  getShareableStoreUrl,
+  getTodayISO,
+  getTomorrowISO,
+} from '../../utils/helpers';
 
 interface RepairDashboardProps {
   activeTab: string;
@@ -29,7 +35,7 @@ const REPAIR_STATUSES: RepairStatus[] = [
 ];
 
 export const RepairDashboard: React.FC<RepairDashboardProps> = ({ activeTab, onNavigateTab }) => {
-  const { activeBusiness, createRepairJob, updateRepairStatus, addRepairService, deleteRepairService } =
+  const { activeBusiness, isFirebaseLive, createRepairJob, updateRepairStatus, addRepairService, deleteRepairService } =
     useApp();
 
   const [search, setSearch] = useState('');
@@ -100,7 +106,7 @@ export const RepairDashboard: React.FC<RepairDashboardProps> = ({ activeTab, onN
     return matchesQ && matchesStatus;
   });
 
-  const storeUrl = `${window.location.origin}/store/${profile.slug}`;
+  const storeUrl = getShareableStoreUrl(activeBusiness, isFirebaseLive);
 
   return (
     <div className="space-y-6">

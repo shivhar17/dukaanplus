@@ -24,6 +24,7 @@ import {
 import { Logo } from '../Logo';
 import { useApp } from '../../context/AppContext';
 import type { BusinessCategory } from '../../types';
+import { getShareableStorePath } from '../../utils/helpers';
 
 export interface NavTab {
   id: string;
@@ -42,7 +43,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   onTabChange,
   children,
 }) => {
-  const { activeBusiness, logout, loginDemo, resetDemoData } = useApp();
+  const { activeBusiness, logout, loginDemo, resetDemoData, isFirebaseLive } = useApp();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -219,7 +220,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
 
           <div className="flex items-center gap-2.5">
             <Link
-              to={`/store/${profile.slug}`}
+              to={getShareableStorePath(activeBusiness, isFirebaseLive)}
               target="_blank"
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-semibold transition-colors"
             >

@@ -227,7 +227,31 @@ function fromBase64Url(b64: string): string {
   return new TextDecoder().decode(bytes);
 }
 
-const stripDataUrl = (url: string) => (url.startsWith('data:image/svg+xml') ? '' : url);
+const stripDataUrl = (url: string) => (url.startsWith('data:') ? '' : url);
+
+const SEEDED_BUSINESS_IDS = new Set([
+  'biz-sharma-kirana',
+  'biz-glow-grace',
+  'biz-quickfix-care',
+]);
+
+export function getShareableStorePath(
+  biz: BusinessWorkspaceData,
+  isFirebaseLive: boolean
+): string {
+  const basePath = `/store/${biz.profile.slug}`;
+  if (isFirebaseLive || SEEDED_BUSINESS_IDS.has(biz.profile.id)) {
+    return basePath;
+  }
+  return `${basePath}?s=${encodeStoreSnapshot(biz)}`;
+}
+
+export function getShareableStoreUrl(
+  biz: BusinessWorkspaceData,
+  isFirebaseLive: boolean
+): string {
+  return `${window.location.origin}${getShareableStorePath(biz, isFirebaseLive)}`;
+}
 
 export function encodeStoreSnapshot(biz: BusinessWorkspaceData): string {
   const payload = {

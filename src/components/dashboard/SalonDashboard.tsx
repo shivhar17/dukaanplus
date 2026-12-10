@@ -14,7 +14,13 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import type { AppointmentStatus, SalonService } from '../../types';
-import { buildWhatsAppLink, formatINR, getTodayISO, makeSvgIllustration } from '../../utils/helpers';
+import {
+  buildWhatsAppLink,
+  formatINR,
+  getShareableStoreUrl,
+  getTodayISO,
+  makeSvgIllustration,
+} from '../../utils/helpers';
 
 interface SalonDashboardProps {
   activeTab: string;
@@ -34,6 +40,7 @@ const APPOINTMENT_STATUSES: AppointmentStatus[] = [
 export const SalonDashboard: React.FC<SalonDashboardProps> = ({ activeTab, onNavigateTab }) => {
   const {
     activeBusiness,
+    isFirebaseLive,
     addSalonService,
     updateSalonService,
     deleteSalonService,
@@ -271,7 +278,7 @@ export const SalonDashboard: React.FC<SalonDashboardProps> = ({ activeTab, onNav
               <a
                 href={buildWhatsAppLink(
                   '',
-                  `Book your next salon appointment at ${profile.name} online! View services & available slots: ${window.location.origin}/store/${profile.slug}`
+                  `Book your next salon appointment at ${profile.name} online! View services & available slots: ${getShareableStoreUrl(activeBusiness, isFirebaseLive)}`
                 )}
                 target="_blank"
                 rel="noreferrer"

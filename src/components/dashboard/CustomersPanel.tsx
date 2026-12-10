@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { MessageCircle, Plus, Search, Users } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { buildWhatsAppLink, formatINR, getTodayISO } from '../../utils/helpers';
+import { buildWhatsAppLink, formatINR, getShareableStoreUrl, getTodayISO } from '../../utils/helpers';
 
 export const CustomersPanel: React.FC = () => {
-  const { activeBusiness, addCustomer } = useApp();
+  const { activeBusiness, addCustomer, isFirebaseLive } = useApp();
   const [search, setSearch] = useState('');
   const [showAdd, setShowAdd] = useState(false);
 
@@ -123,7 +123,7 @@ export const CustomersPanel: React.FC = () => {
               <a
                 href={buildWhatsAppLink(
                   c.phone,
-                  `Hello ${c.name}, thank you for visiting ${profile.name}! Visit our online store anytime: ${window.location.origin}/store/${profile.slug}`
+                  `Hello ${c.name}, thank you for visiting ${profile.name}! Visit our online store anytime: ${getShareableStoreUrl(activeBusiness, isFirebaseLive)}`
                 )}
                 target="_blank"
                 rel="noreferrer"
