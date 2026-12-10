@@ -1,5 +1,5 @@
 import { jsPDF } from 'jspdf';
-import type { BusinessProfile, PaymentTransaction } from '../types';
+import type { BusinessProfile, BusinessWorkspaceData, PaymentTransaction } from '../types';
 
 export function formatINR(amount: number): string {
   return new Intl.NumberFormat('en-IN', {
@@ -207,4 +207,170 @@ export function makeSvgIllustration(label: string, bgHex: string, emoji: string)
     <text x="200" y="218" font-size="20" font-weight="600" fill="#1e293b" text-anchor="middle" font-family="Inter, sans-serif">${label.replace(/&/g, '&amp;')}</text>
   </svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+// Compact UTF-8 safe base64url encoder/decoder for cross-device QR/link sharing in Local Demo Mode
+function toBase64Url(str: string): string {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  bytes.forEach((b) => {
+    bin += String.fromCharCode(b);
+  });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function fromBase64Url(b64: string): string {
+  const padded = b64.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((b64.length + 3) % 4);
+  const bin = atob(padded);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+const stripDataUrl = (url: string) => (url.startsWith('data:image/svg+xml') ? '' : url);
+
+export function encodeStoreSnapshot(biz: BusinessWorkspaceData): string {
+  const payload = {
+    p: {
+      id: biz.profile.id,
+      slug: biz.profile.slug,
+      n: biz.profile.name,
+      c: biz.profile.category,
+      d: biz.profile.description,
+      ph: biz.profile.phone,
+      a: biz.profile.address,
+      ct: biz.profile.city,
+      oh: biz.profile.openingHours,
+      tc: biz.profile.storefront.themeColor,
+      pb: biz.profile.storefront.promoBanner,
+      sp: biz.profile.storefront.showPromoBanner,
+      sc: biz.profile.storefront.showCategoriesOrServices,
+      sf: biz.profile.storefront.showContactSection,
+      tp: biz.profile.storefront.template,
+      lg: stripDataUrl(biz.profile.storefront.logoUrl),
+      cv: stripDataUrl(biz.profile.storefront.coverUrl),
+    },
+    pr: biz.products.slice(0, 20).map((x) => ({
+      id: x.id,
+      n: x.name,
+      c: x.category,
+      sp: x.sellingPrice,
+      st: x.stock,
+      u: x.unit,
+      img: stripDataUrl(x.image),
+    })),
+    ss: biz.salonServices.slice(0, 20).map((x) => ({
+      id: x.id,
+      n: x.name,
+      pr: x.price,
+      du: x.durationMinutes,
+      d: x.description,
+      img: stripDataUrl(x.image),
+    })),
+    st: biz.staff.slice(0, 15).map((x) => ({
+      id: x.id,
+      n: x.name,
+      r: x.role,
+      av: x.available,
+    })),
+    rs: biz.repairServices.slice(0, 20).map((x) => ({
+      id: x.id,
+      n: x.name,
+      ep: x.estimatedPrice,
+      et: x.estimatedTime,
+      d: x.description,
+    })),
+  };
+  return toBase64Url(JSON.stringify(payload));
+}
+
+export function decodeStoreSnapshot(token: string): BusinessWorkspaceData | null {
+  try {
+    const raw = JSON.parse(fromBase64Url(token));
+    const p = raw.p;
+    if (!p?.id || !p?.slug || !p?.n || !p?.c) return null;
+    const emoji = p.c === 'grocery' ? '🛒' : p.c === 'salon' ? '💇‍♀️' : '🔧';
+
+    return {
+      profile: {
+        id: p.id,
+        ownerId: 'shared-storefront',
+        slug: p.slug,
+        name: p.n,
+        category: p.c,
+        description: p.d || '',
+        phone: p.ph || '',
+        email: '',
+        address: p.a || '',
+        city: p.ct || '',
+        openingHours: p.oh || '9:00 AM - 9:00 PM',
+        createdAt: getTodayISO(),
+        storefront: {
+          template: p.tp || 'modern',
+          logoUrl: p.lg || makeSvgIllustration(String(p.n).slice(0, 2).toUpperCase(), '#e0f2fe', emoji),
+          coverUrl: p.cv || makeSvgIllustration(p.n, '#eff6ff', emoji),
+          themeColor: p.tc || '#2563eb',
+          accentColor: '#059669',
+          promoBanner: p.pb || '',
+          showPromoBanner: Boolean(p.sp),
+          showCategoriesOrServices: p.sc !== false,
+          showContactSection: p.sf !== false,
+          published: true,
+        },
+      },
+      groceryCategories: Array.from(new Set((raw.pr || []).map((x: { c: string }) => x.c))).map(
+        (name, idx) => ({ id: `cat-s-${idx}`, name: String(name) })
+      ),
+      products: (raw.pr || []).map(
+        (x: { id: string; n: string; c: string; sp: number; st: number; u: string; img?: string }) => ({
+          id: x.id,
+          name: x.n,
+          category: x.c || 'General',
+          sellingPrice: Number(x.sp) || 0,
+          purchasePrice: Number(x.sp) || 0,
+          stock: Number(x.st) || 0,
+          minStock: 5,
+          unit: x.u || '1 unit',
+          image: x.img || makeSvgIllustration(x.n.slice(0, 14), '#ecfdf5', '🛒'),
+        })
+      ),
+      orders: [],
+      suppliers: [],
+      salonServices: (raw.ss || []).map(
+        (x: { id: string; n: string; pr: number; du: number; d: string; img?: string }) => ({
+          id: x.id,
+          name: x.n,
+          price: Number(x.pr) || 0,
+          durationMinutes: Number(x.du) || 30,
+          description: x.d || '',
+          image: x.img || makeSvgIllustration(x.n.slice(0, 14), '#dbeafe', '💇‍♀️'),
+        })
+      ),
+      staff: (raw.st || []).map((x: { id: string; n: string; r: string; av: boolean }) => ({
+        id: x.id,
+        name: x.n,
+        role: x.r || 'Specialist',
+        phone: '',
+        available: x.av !== false,
+        workingHours: '10:00 - 20:00',
+        offDays: [],
+      })),
+      appointments: [],
+      salonWorkingHours: { start: '09:00', end: '21:00', holidays: [] },
+      repairServices: (raw.rs || []).map(
+        (x: { id: string; n: string; ep: string; et: string; d: string }) => ({
+          id: x.id,
+          name: x.n,
+          estimatedPrice: x.ep || '₹500+',
+          estimatedTime: x.et || 'Same Day',
+          description: x.d || '',
+        })
+      ),
+      repairs: [],
+      customers: [],
+      payments: [],
+    };
+  } catch {
+    return null;
+  }
 }

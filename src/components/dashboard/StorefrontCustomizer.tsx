@@ -12,7 +12,9 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import type { StorefrontConfig } from '../../types';
-import { formatINR } from '../../utils/helpers';
+import { encodeStoreSnapshot, formatINR } from '../../utils/helpers';
+
+const SEEDED_IDS = new Set(['biz-sharma-kirana', 'biz-glow-grace', 'biz-quickfix-care']);
 
 const THEME_PRESETS = [
   { name: 'Emerald Fresh', color: '#059669' },
@@ -23,7 +25,7 @@ const THEME_PRESETS = [
 ];
 
 export const StorefrontCustomizer: React.FC = () => {
-  const { activeBusiness, updateStorefront } = useApp();
+  const { activeBusiness, updateStorefront, isFirebaseLive } = useApp();
   const qrContainerRef = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
   const [savedMsg, setSavedMsg] = useState('');
@@ -32,7 +34,11 @@ export const StorefrontCustomizer: React.FC = () => {
   const { profile, products, salonServices, repairServices } = activeBusiness;
   const sf = profile.storefront;
 
-  const storeUrl = `${window.location.origin}/store/${profile.slug}`;
+  const baseStoreUrl = `${window.location.origin}/store/${profile.slug}`;
+  const isCustomLocal = !isFirebaseLive && !SEEDED_IDS.has(profile.id);
+  const storeUrl = isCustomLocal
+    ? `${baseStoreUrl}?s=${encodeStoreSnapshot(activeBusiness)}`
+    : baseStoreUrl;
 
   const handleCopyUrl = () => {
     navigator.clipboard.writeText(storeUrl);
@@ -111,13 +117,13 @@ export const StorefrontCustomizer: React.FC = () => {
           <h2 className="text-xl font-bold text-slate-900">{profile.name}</h2>
           <div className="flex flex-wrap items-center gap-2">
             <code className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-700">
-              {storeUrl}
+              {baseStoreUrl}
             </code>
             <button
               onClick={handleCopyUrl}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
             >
-              <Copy size={14} /> {copied ? 'Copied!' : 'Copy Link'}
+              <Copy size={14} /> {copied ? 'Copied!' : 'Copy Share Link'}
             </button>
             <a
               href={`/store/${profile.slug}`}
@@ -128,6 +134,13 @@ export const StorefrontCustomizer: React.FC = () => {
               <ExternalLink size={14} /> Open Storefront
             </a>
           </div>
+          {isCustomLocal && (
+            <p className="text-[11px] text-slate-500">
+              Cross-device tip: Copy Share Link and the QR code include your storefront snapshot so
+              any phone or browser can open <strong>{profile.name}</strong> even without Firebase
+              cloud sync.
+            </p>
+          )}
         </div>
 
         {/* QR Code Card */}

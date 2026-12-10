@@ -5,7 +5,16 @@ import {
   signOut,
   sendPasswordResetEmail,
 } from 'firebase/auth';
-import { auth, isFirebaseConfigured } from '../lib/firebase';
+import { auth, db, isFirebaseConfigured } from '../lib/firebase';
+import {
+  collection,
+  doc,
+  getDocs,
+  onSnapshot,
+  query,
+  setDoc,
+  where,
+} from 'firebase/firestore';
 import { createSeededWorkspaces } from '../data/seedData';
 import type {
   AppointmentStatus,
@@ -82,6 +91,8 @@ interface AppContextValue {
   loginDemo: (category: BusinessCategory) => void;
   registerBusiness: (input: RegisterBusinessInput) => BusinessProfile;
   getBusinessBySlug: (slug: string) => BusinessWorkspaceData | undefined;
+  fetchBusinessBySlug: (slug: string) => Promise<BusinessWorkspaceData | undefined>;
+  hydrateSharedBusiness: (biz: BusinessWorkspaceData) => void;
   resetDemoData: () => void;
   updateStorefront: (
     businessId: string,
@@ -241,6 +252,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // ignore
     }
   }, [phoneDirectory]);
+
+  // Live Firestore subscription when Firebase is configured
+  useEffect(() => {
+    if (!isFirebaseConfigured || !db || !currentUser?.businessId) return;
+    const bizRef = doc(db, 'businesses', currentUser.businessId);
+    const unsub = onSnapshot(bizRef, (snap) => {
+      if (snap.exists()) {
+        const remote = snap.data() as BusinessWorkspaceData;
+        setWorkspaces((prev) => ({ ...prev, [remote.profile.id]: remote }));
+      }
+    });
+    return () => unsub();
+  }, [currentUser?.businessId]);
 
   // Keep open tabs (e.g. Storefront tab -> Dashboard tab) synchronized in real time
   useEffect(() => {
@@ -590,6 +614,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return next;
     });
 
+    if (isFirebaseConfigured && db) {
+      setDoc(doc(db, 'businesses', id), newWorkspace).catch(() => {});
+    }
+
     const ownerId = profile.ownerId;
     setOwnerAccounts((prev) => {
       const updated = prev.map((acc) =>
@@ -622,6 +650,35 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const getBusinessBySlug = (slug: string) =>
     Object.values(workspaces).find((w) => w.profile.slug === slug);
 
+  const fetchBusinessBySlug = async (slug: string): Promise<BusinessWorkspaceData | undefined> => {
+    const localMatch = Object.values(workspaces).find((w) => w.profile.slug === slug);
+    if (localMatch) return localMatch;
+    if (!isFirebaseConfigured || !db) return undefined;
+    try {
+      const q = query(collection(db, 'businesses'), where('profile.slug', '==', slug));
+      const snap = await getDocs(q);
+      if (snap.empty) return undefined;
+      const data = snap.docs[0].data() as BusinessWorkspaceData;
+      setWorkspaces((prev) => ({ ...prev, [data.profile.id]: data }));
+      return data;
+    } catch {
+      return undefined;
+    }
+  };
+
+  const hydrateSharedBusiness = (biz: BusinessWorkspaceData) => {
+    setWorkspaces((prev) => {
+      if (prev[biz.profile.id]) return prev;
+      const next = { ...prev, [biz.profile.id]: biz };
+      try {
+        localStorage.setItem(STORAGE_WORKSPACES_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
   const resetDemoData = () => {
     const fresh = createSeededWorkspaces();
     // Preserve custom user-registered businesses while resetting the 3 seeded demo businesses
@@ -646,11 +703,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setWorkspaces((prev) => {
       const target = prev[businessId];
       if (!target) return prev;
-      const next = { ...prev, [businessId]: updater(target) };
+      const updated = updater(target);
+      const next = { ...prev, [businessId]: updated };
       try {
         localStorage.setItem(STORAGE_WORKSPACES_KEY, JSON.stringify(next));
       } catch {
         // ignore quota errors
+      }
+      if (isFirebaseConfigured && db) {
+        setDoc(doc(db, 'businesses', businessId), updated).catch(() => {});
       }
       return next;
     });
@@ -1417,6 +1478,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         loginDemo,
         registerBusiness,
         getBusinessBySlug,
+        fetchBusinessBySlug,
+        hydrateSharedBusiness,
         resetDemoData,
         updateStorefront,
         addGroceryCategory,

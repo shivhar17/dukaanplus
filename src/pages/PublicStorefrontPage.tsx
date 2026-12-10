@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   AlertTriangle,
@@ -22,6 +22,7 @@ import { useApp } from '../context/AppContext';
 import type { GroceryOrder, RepairJob, SalonAppointment } from '../types';
 import {
   buildWhatsAppLink,
+  decodeStoreSnapshot,
   formatINR,
   getAppointmentTimeRemaining,
   getTodayISO,
@@ -122,8 +123,12 @@ const AppointmentLiveCard: React.FC<{ apt: SalonAppointment }> = ({ apt }) => {
 
 export const PublicStorefrontPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
+  const [searchParams] = useSearchParams();
   const {
     getBusinessBySlug,
+    fetchBusinessBySlug,
+    hydrateSharedBusiness,
+    isFirebaseLive,
     createGroceryOrder,
     checkSlotConflict,
     createAppointment,
@@ -132,7 +137,29 @@ export const PublicStorefrontPage: React.FC = () => {
     lookupRepairStatus,
   } = useApp();
 
-  const business = slug ? getBusinessBySlug(slug) : undefined;
+  const snapshotToken = searchParams.get('s');
+  const snapshotBiz = useMemo(
+    () => (snapshotToken ? decodeStoreSnapshot(snapshotToken) : null),
+    [snapshotToken]
+  );
+
+  const localBusiness = slug ? getBusinessBySlug(slug) : undefined;
+  const business = localBusiness || (snapshotBiz?.profile.slug === slug ? snapshotBiz : undefined);
+
+  const [loadingRemote, setLoadingRemote] = useState(false);
+
+  useEffect(() => {
+    if (snapshotBiz && !localBusiness) {
+      hydrateSharedBusiness(snapshotBiz);
+    }
+  }, [snapshotBiz, localBusiness, hydrateSharedBusiness]);
+
+  useEffect(() => {
+    if (!business && slug && isFirebaseLive) {
+      setLoadingRemote(true);
+      fetchBusinessBySlug(slug).finally(() => setLoadingRemote(false));
+    }
+  }, [business, slug, isFirebaseLive, fetchBusinessBySlug]);
 
   // Live 30s ticker so appointment time-remaining countdown stays fresh
   const [, setNowTick] = useState(0);
@@ -183,14 +210,51 @@ export const PublicStorefrontPage: React.FC = () => {
     );
   }, [business, selectedServiceId]);
 
+  if (loadingRemote) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center">
+        <Logo />
+        <p className="text-sm text-slate-600 mt-4">Loading storefront...</p>
+      </div>
+    );
+  }
+
   if (!business) {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center">
         <Logo />
         <h1 className="text-2xl font-bold text-slate-900 mt-6">Storefront Not Found</h1>
-        <p className="text-sm text-slate-600 mt-2">
+        <p className="text-sm text-slate-600 mt-2 max-w-md">
           We couldn&apos;t find a business at <code className="font-mono">/store/{slug}</code>.
         </p>
+        {!isFirebaseLive && (
+          <p className="text-xs text-slate-500 mt-2 max-w-md">
+            Note: Custom storefronts created in Local Demo Mode are saved in the browser where they
+            were created. Use the <strong>Copy Share Link</strong> or <strong>QR Code</strong> from
+            Storefront Customizer to open custom stores on another browser/phone, or try our
+            pre-loaded storefronts below:
+          </p>
+        )}
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          <Link
+            to="/store/sharma-kirana"
+            className="px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold hover:bg-emerald-100"
+          >
+            Sharma Kirana (Grocery)
+          </Link>
+          <Link
+            to="/store/glow-and-grace"
+            className="px-3.5 py-2 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold hover:bg-blue-100"
+          >
+            Glow &amp; Grace (Salon)
+          </Link>
+          <Link
+            to="/store/quickfix-care"
+            className="px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold hover:bg-indigo-100"
+          >
+            QuickFix (Repair)
+          </Link>
+        </div>
         <Link
           to="/"
           className="mt-6 px-5 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold"
