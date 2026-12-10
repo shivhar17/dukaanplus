@@ -9,6 +9,7 @@ import { auth, db, isFirebaseConfigured } from '../lib/firebase';
 import {
   collection,
   doc,
+  getDoc,
   getDocs,
   onSnapshot,
   query,
@@ -345,16 +346,58 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     if (isFirebaseConfigured && auth) {
       try {
-        const cred = await signInWithEmailAndPassword(auth, email, password);
-        const existingBiz = Object.values(workspaces).find(
-          (w) => w.profile.ownerId === cred.user.uid || w.profile.email.toLowerCase() === email.toLowerCase()
-        );
+        const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+        let userName = cred.user.displayName || email.split('@')[0];
+        let userPhone = '';
+        let matchedBizId: string | undefined;
+
+        if (db) {
+          try {
+            const userSnap = await getDoc(doc(db, 'users', cred.user.uid));
+            if (userSnap.exists()) {
+              const uData = userSnap.data() as Partial<UserAccount>;
+              userName = uData.name || userName;
+              userPhone = uData.phone || '';
+              matchedBizId = uData.businessId;
+            }
+            if (matchedBizId) {
+              const bizSnap = await getDoc(doc(db, 'businesses', matchedBizId));
+              if (bizSnap.exists()) {
+                const remoteBiz = bizSnap.data() as BusinessWorkspaceData;
+                setWorkspaces((prev) => ({ ...prev, [remoteBiz.profile.id]: remoteBiz }));
+              }
+            } else {
+              const q = query(
+                collection(db, 'businesses'),
+                where('profile.ownerId', '==', cred.user.uid)
+              );
+              const qSnap = await getDocs(q);
+              if (!qSnap.empty) {
+                const remoteBiz = qSnap.docs[0].data() as BusinessWorkspaceData;
+                matchedBizId = remoteBiz.profile.id;
+                setWorkspaces((prev) => ({ ...prev, [remoteBiz.profile.id]: remoteBiz }));
+              }
+            }
+          } catch {
+            // fallback to local cache if offline
+          }
+        }
+
+        if (!matchedBizId) {
+          const existingBiz = Object.values(workspaces).find(
+            (w) =>
+              w.profile.ownerId === cred.user.uid ||
+              w.profile.email.toLowerCase() === email.trim().toLowerCase()
+          );
+          matchedBizId = existingBiz?.profile.id;
+        }
+
         setCurrentUser({
           id: cred.user.uid,
-          name: cred.user.displayName || email.split('@')[0],
+          name: userName,
           email: cred.user.email || email,
-          phone: '',
-          businessId: existingBiz?.profile.id,
+          phone: userPhone,
+          businessId: matchedBizId,
         });
         return { ok: true };
       } catch (err: unknown) {
@@ -410,7 +453,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     return {
       ok: false,
-      error: 'No owner account found for this email. Please create an account once, then login anytime.',
+      error:
+        'No owner account found in this browser. Local Demo Mode stores accounts per browser — connect Firebase keys in Vercel to log in across laptop and phone.',
     };
   };
 
@@ -422,12 +466,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (isFirebaseConfigured && auth) {
       try {
         const cred = await createUserWithEmailAndPassword(auth, normalizedEmail, password);
-        setCurrentUser({
+        const newUser: UserAccount = {
           id: cred.user.uid,
-          name,
+          name: name.trim(),
           email: normalizedEmail,
-          phone,
-        });
+          phone: phone.trim(),
+        };
+        if (db) {
+          await setDoc(doc(db, 'users', cred.user.uid), newUser).catch(() => {});
+        }
+        setCurrentUser(newUser);
         return { ok: true };
       } catch (err: unknown) {
         return {
@@ -616,6 +664,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     if (isFirebaseConfigured && db) {
       setDoc(doc(db, 'businesses', id), newWorkspace).catch(() => {});
+      setDoc(
+        doc(db, 'users', profile.ownerId),
+        { businessId: id },
+        { merge: true }
+      ).catch(() => {});
     }
 
     const ownerId = profile.ownerId;

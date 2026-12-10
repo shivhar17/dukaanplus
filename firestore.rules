@@ -8,7 +8,7 @@ service cloud.firestore {
 
     function isBusinessOwner(businessId) {
       return isSignedIn() &&
-        get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
+        get(/databases/$(database)/documents/businesses/$(businessId)).data.profile.ownerId == request.auth.uid;
     }
 
     // Users collection: private to each user
@@ -18,9 +18,9 @@ service cloud.firestore {
 
     // Businesses collection: public read for published storefronts, owner-only write
     match /businesses/{businessId} {
-      allow read: if resource.data.storefront.published == true || (isSignedIn() && resource.data.ownerId == request.auth.uid);
-      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
-      allow update, delete: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow read: if resource.data.profile.storefront.published == true || (isSignedIn() && resource.data.profile.ownerId == request.auth.uid);
+      allow create: if isSignedIn() && request.resource.data.profile.ownerId == request.auth.uid;
+      allow update, delete: if isSignedIn() && resource.data.profile.ownerId == request.auth.uid;
 
       // Public catalog / services subcollections readable by storefront visitors, writable only by owner
       match /products/{productId} {
@@ -67,6 +67,11 @@ service cloud.firestore {
 
       match /payments/{paymentId} {
         allow read, write: if isBusinessOwner(businessId);
+      }
+
+      match /publicEvents/{eventId} {
+        allow create: if true;
+        allow read, update, delete: if isBusinessOwner(businessId);
       }
     }
   }
