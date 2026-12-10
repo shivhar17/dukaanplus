@@ -1,0 +1,73 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper to verify user is signed in and owns the business
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isBusinessOwner(businessId) {
+      return isSignedIn() &&
+        get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
+    }
+
+    // Users collection: private to each user
+    match /users/{userId} {
+      allow read, write: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Businesses collection: public read for published storefronts, owner-only write
+    match /businesses/{businessId} {
+      allow read: if resource.data.storefront.published == true || (isSignedIn() && resource.data.ownerId == request.auth.uid);
+      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
+      allow update, delete: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      // Public catalog / services subcollections readable by storefront visitors, writable only by owner
+      match /products/{productId} {
+        allow read: if true;
+        allow write: if isBusinessOwner(businessId);
+      }
+
+      match /services/{serviceId} {
+        allow read: if true;
+        allow write: if isBusinessOwner(businessId);
+      }
+
+      match /staff/{staffId} {
+        allow read: if true;
+        allow write: if isBusinessOwner(businessId);
+      }
+
+      // Publicly creatable bookings/orders/repairs from storefront, readable/manageable only by business owner
+      match /orders/{orderId} {
+        allow create: if true;
+        allow read, update, delete: if isBusinessOwner(businessId);
+      }
+
+      match /appointments/{appointmentId} {
+        allow create: if true;
+        allow read, update, delete: if isBusinessOwner(businessId);
+      }
+
+      match /repairs/{repairId} {
+        allow create: if true;
+        // Customers can track status if they query by repairId + phone; owner has full access
+        allow read: if isBusinessOwner(businessId);
+        allow update, delete: if isBusinessOwner(businessId);
+      }
+
+      // Strictly private collections: customers, suppliers, payments, reports
+      match /customers/{customerId} {
+        allow read, write: if isBusinessOwner(businessId);
+      }
+
+      match /suppliers/{supplierId} {
+        allow read, write: if isBusinessOwner(businessId);
+      }
+
+      match /payments/{paymentId} {
+        allow read, write: if isBusinessOwner(businessId);
+      }
+    }
+  }
+}
