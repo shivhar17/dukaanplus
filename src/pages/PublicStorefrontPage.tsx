@@ -198,6 +198,7 @@ export const PublicStorefrontPage: React.FC = () => {
   const [sCustPhone, setSCustPhone] = useState('');
   const [aptError, setAptError] = useState('');
   const [confirmedAptCode, setConfirmedAptCode] = useState<string | null>(null);
+  const [confirmedAptFallback, setConfirmedAptFallback] = useState<SalonAppointment | null>(null);
   const [aptTrackCode, setAptTrackCode] = useState('');
   const [aptTrackPhone, setAptTrackPhone] = useState('');
   const [trackedAptKey, setTrackedAptKey] = useState<{ code: string; phone: string } | null>(null);
@@ -325,7 +326,8 @@ export const PublicStorefrontPage: React.FC = () => {
   };
 
   const confirmedApt = confirmedAptCode
-    ? business.appointments.find((a) => a.bookingCode === confirmedAptCode) || null
+    ? business.appointments.find((a) => a.bookingCode === confirmedAptCode) ||
+      confirmedAptFallback
     : null;
 
   const trackedApt = trackedAptKey
@@ -357,6 +359,7 @@ export const PublicStorefrontPage: React.FC = () => {
       return;
     }
     if (res.appointment) {
+      setConfirmedAptFallback(res.appointment);
       setConfirmedAptCode(res.appointment.bookingCode);
       setAptTrackCode(res.appointment.bookingCode);
       setAptTrackPhone(res.appointment.customerPhone);
@@ -861,7 +864,10 @@ export const PublicStorefrontPage: React.FC = () => {
                     <MessageCircle size={14} /> Confirm on WhatsApp
                   </a>
                   <button
-                    onClick={() => setConfirmedAptCode(null)}
+                    onClick={() => {
+                      setConfirmedAptCode(null);
+                      setConfirmedAptFallback(null);
+                    }}
                     className="text-xs text-emerald-700 underline cursor-pointer block mx-auto"
                   >
                     Book another appointment
@@ -931,13 +937,14 @@ export const PublicStorefrontPage: React.FC = () => {
                     <div className="grid grid-cols-4 gap-1.5">
                       {TIME_SLOTS.map((slot) => {
                         const dur = selectedService?.durationMinutes || 30;
+                        const activeStaff = staff.filter((m) => m.available);
                         const conflict = selectedStaffId
                           ? checkSlotConflict(profile.id, aptDate, slot, dur, selectedStaffId).conflict
-                          : staff
-                              .filter((m) => m.available)
-                              .every(
-                                (m) => checkSlotConflict(profile.id, aptDate, slot, dur, m.id).conflict
-                              );
+                          : activeStaff.length > 0
+                          ? activeStaff.every(
+                              (m) => checkSlotConflict(profile.id, aptDate, slot, dur, m.id).conflict
+                            )
+                          : checkSlotConflict(profile.id, aptDate, slot, dur).conflict;
 
                         return (
                           <button

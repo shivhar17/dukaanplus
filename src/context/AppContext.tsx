@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
@@ -66,6 +66,10 @@ interface StoredOwnerAccount {
 function normalizePhone(phone: string): string {
   const digits = phone.replace(/\D/g, '');
   return digits.length >= 10 ? digits.slice(-10) : digits || phone.trim();
+}
+
+function stripUndefined<T>(data: T): T {
+  return JSON.parse(JSON.stringify(data)) as T;
 }
 
 interface RegisterBusinessInput {
@@ -664,12 +668,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
 
     if (isFirebaseConfigured && db) {
-      setDoc(doc(db, 'businesses', id), newWorkspace).catch(() => {});
-      setDoc(
-        doc(db, 'users', profile.ownerId),
-        { businessId: id },
-        { merge: true }
-      ).catch(() => {});
+      queueMicrotask(() => {
+        try {
+          if (!db) return;
+          setDoc(doc(db, 'businesses', id), stripUndefined(newWorkspace)).catch(() => {});
+          setDoc(
+            doc(db, 'users', profile.ownerId),
+            stripUndefined({ businessId: id }),
+            { merge: true }
+          ).catch(() => {});
+        } catch {
+          // ignore
+        }
+      });
     }
 
     const ownerId = profile.ownerId;
@@ -704,34 +715,41 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const getBusinessBySlug = (slug: string) =>
     Object.values(workspaces).find((w) => w.profile.slug === slug);
 
-  const fetchBusinessBySlug = async (slug: string): Promise<BusinessWorkspaceData | undefined> => {
-    const localMatch = Object.values(workspaces).find((w) => w.profile.slug === slug);
-    if (localMatch) return localMatch;
-    if (!isFirebaseConfigured || !db) return undefined;
-    try {
-      const q = query(collection(db, 'businesses'), where('profile.slug', '==', slug));
-      const snap = await getDocs(q);
-      if (snap.empty) return undefined;
-      const data = snap.docs[0].data() as BusinessWorkspaceData;
-      setWorkspaces((prev) => ({ ...prev, [data.profile.id]: data }));
-      return data;
-    } catch {
-      return undefined;
-    }
-  };
+  const fetchBusinessBySlug = useCallback(
+    async (slug: string): Promise<BusinessWorkspaceData | undefined> => {
+      if (!isFirebaseConfigured || !db) return undefined;
+      try {
+        const q = query(collection(db, 'businesses'), where('profile.slug', '==', slug));
+        const snap = await getDocs(q);
+        if (snap.empty) return undefined;
+        const data = snap.docs[0].data() as BusinessWorkspaceData;
+        setWorkspaces((prev) => ({ ...prev, [data.profile.id]: data }));
+        return data;
+      } catch {
+        return undefined;
+      }
+    },
+    []
+  );
 
-  const subscribeToBusiness = (businessId: string): (() => void) => {
+  const subscribeToBusiness = useCallback((businessId: string): (() => void) => {
     if (!isFirebaseConfigured || !db || !businessId) return () => {};
     const bizRef = doc(db, 'businesses', businessId);
-    return onSnapshot(bizRef, (snap) => {
-      if (snap.exists()) {
-        const remote = snap.data() as BusinessWorkspaceData;
-        setWorkspaces((prev) => ({ ...prev, [remote.profile.id]: remote }));
+    return onSnapshot(
+      bizRef,
+      (snap) => {
+        if (snap.exists()) {
+          const remote = snap.data() as BusinessWorkspaceData;
+          setWorkspaces((prev) => ({ ...prev, [remote.profile.id]: remote }));
+        }
+      },
+      () => {
+        // ignore snapshot errors on public storefront
       }
-    });
-  };
+    );
+  }, []);
 
-  const hydrateSharedBusiness = (biz: BusinessWorkspaceData) => {
+  const hydrateSharedBusiness = useCallback((biz: BusinessWorkspaceData) => {
     setWorkspaces((prev) => {
       const existing = prev[biz.profile.id];
       const merged: BusinessWorkspaceData = existing
@@ -761,7 +779,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       return next;
     });
-  };
+  }, []);
 
   const resetDemoData = () => {
     const fresh = createSeededWorkspaces();
@@ -787,7 +805,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setWorkspaces((prev) => {
       const target = prev[businessId];
       if (!target) return prev;
-      const updated = updater(target);
+      const updated = stripUndefined(updater(target));
       const next = { ...prev, [businessId]: updated };
       try {
         localStorage.setItem(STORAGE_WORKSPACES_KEY, JSON.stringify(next));
@@ -795,7 +813,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         // ignore quota errors
       }
       if (isFirebaseConfigured && db) {
-        setDoc(doc(db, 'businesses', businessId), updated).catch(() => {});
+        queueMicrotask(() => {
+          try {
+            if (!db) return;
+            setDoc(doc(db, 'businesses', businessId), updated).catch(() => {});
+          } catch {
+            // ignore
+          }
+        });
       }
       return next;
     });
@@ -1149,23 +1174,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const biz = workspaces[businessId];
     if (!biz) return { conflict: false };
 
-    if (biz.salonWorkingHours.holidays.includes(date)) {
+    const holidays = biz.salonWorkingHours?.holidays || [];
+    if (holidays.includes(date)) {
       return { conflict: true, reason: 'Salon is closed on this holiday date.' };
     }
 
     const reqStart = timeToMinutes(timeSlot);
     const reqEnd = reqStart + durationMinutes;
 
-    const workStart = timeToMinutes(biz.salonWorkingHours.start);
-    const workEnd = timeToMinutes(biz.salonWorkingHours.end);
+    const startStr = biz.salonWorkingHours?.start || '09:00';
+    const endStr = biz.salonWorkingHours?.end || '21:00';
+    const workStart = timeToMinutes(startStr);
+    const workEnd = timeToMinutes(endStr);
     if (reqStart < workStart || reqEnd > workEnd) {
       return {
         conflict: true,
-        reason: `Outside working hours (${biz.salonWorkingHours.start} - ${biz.salonWorkingHours.end}).`,
+        reason: `Outside working hours (${startStr} - ${endStr}).`,
       };
     }
 
-    const activeAppointments = biz.appointments.filter(
+    const activeAppointments = (biz.appointments || []).filter(
       (a) =>
         a.date === date &&
         a.status !== 'Cancelled' &&
@@ -1173,7 +1201,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         (staffId ? a.staffId === staffId : true)
     );
 
-    if (staffId) {
+    if (staffId || (biz.staff || []).length === 0) {
       for (const apt of activeAppointments) {
         const aptStart = timeToMinutes(apt.timeSlot);
         const aptEnd = aptStart + apt.durationMinutes;
@@ -1196,19 +1224,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const service = biz.salonServices.find((s) => s.id === input.serviceId);
     if (!service) return { ok: false, error: 'Selected service not found.' };
 
-    // Auto-pick available staff if none specified
+    // Auto-pick available staff if none specified (and handle salons with 0 staff added yet)
     let chosenStaff = biz.staff.find((m) => m.id === input.staffId);
     if (!chosenStaff) {
-      chosenStaff = biz.staff.find(
-        (m) =>
-          m.available &&
-          !checkSlotConflict(businessId, input.date, input.timeSlot, service.durationMinutes, m.id).conflict
-      );
-      if (!chosenStaff) {
-        return {
-          ok: false,
-          error: 'No staff member is free at this time slot. Please pick another time.',
+      if (biz.staff.length === 0) {
+        const conflictCheck = checkSlotConflict(
+          businessId,
+          input.date,
+          input.timeSlot,
+          service.durationMinutes
+        );
+        if (conflictCheck.conflict) {
+          return { ok: false, error: conflictCheck.reason };
+        }
+        chosenStaff = {
+          id: 'default-stylist',
+          name: 'Salon Specialist',
+          role: 'Stylist',
+          phone: biz.profile.phone,
+          available: true,
+          workingHours: `${biz.salonWorkingHours.start} - ${biz.salonWorkingHours.end}`,
+          offDays: [],
         };
+      } else {
+        chosenStaff = biz.staff.find(
+          (m) =>
+            m.available &&
+            !checkSlotConflict(businessId, input.date, input.timeSlot, service.durationMinutes, m.id).conflict
+        );
+        if (!chosenStaff) {
+          return {
+            ok: false,
+            error: 'No staff member is free at this time slot. Please pick another time.',
+          };
+        }
       }
     } else {
       if (!chosenStaff.available) {

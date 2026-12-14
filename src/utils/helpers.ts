@@ -79,7 +79,9 @@ export function generateCustomerCode(existingCodes: string[] = []): string {
 }
 
 export function addMinutesToTime(hhmm: string, minutesToAdd: number): string {
-  const [h, m] = hhmm.split(':').map(Number);
+  const parts = String(hhmm || '10:00').split(':').map(Number);
+  const h = Number.isFinite(parts[0]) ? parts[0] : 10;
+  const m = Number.isFinite(parts[1]) ? parts[1] : 0;
   const total = h * 60 + m + minutesToAdd;
   const wrapped = ((total % 1440) + 1440) % 1440;
   const nh = String(Math.floor(wrapped / 60)).padStart(2, '0');
@@ -97,10 +99,19 @@ export function getAppointmentTimeRemaining(
   isPast: boolean;
   isDelayed: boolean;
 } {
-  const estimatedTime = addMinutesToTime(timeSlot, delayMinutes);
-  const [year, month, day] = dateISO.split('-').map(Number);
-  const [h, m] = timeSlot.split(':').map(Number);
-  const scheduled = new Date(year, month - 1, day, h, m, 0);
+  const safeSlot = timeSlot || '10:00';
+  const safeDate = dateISO || getTodayISO();
+  const estimatedTime = addMinutesToTime(safeSlot, delayMinutes);
+  const [year, month, day] = safeDate.split('-').map(Number);
+  const [h, m] = safeSlot.split(':').map(Number);
+  const scheduled = new Date(
+    Number.isFinite(year) ? year : new Date().getFullYear(),
+    Number.isFinite(month) ? month - 1 : new Date().getMonth(),
+    Number.isFinite(day) ? day : new Date().getDate(),
+    Number.isFinite(h) ? h : 10,
+    Number.isFinite(m) ? m : 0,
+    0
+  );
   const expectedStart = new Date(scheduled.getTime() + delayMinutes * 60000);
   const diffMs = expectedStart.getTime() - Date.now();
   const isDelayed = delayMinutes > 0;
