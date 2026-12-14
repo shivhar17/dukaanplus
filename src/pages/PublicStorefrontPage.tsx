@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
@@ -127,6 +127,7 @@ export const PublicStorefrontPage: React.FC = () => {
   const {
     getBusinessBySlug,
     fetchBusinessBySlug,
+    subscribeToBusiness,
     hydrateSharedBusiness,
     isFirebaseLive,
     createGroceryOrder,
@@ -147,19 +148,28 @@ export const PublicStorefrontPage: React.FC = () => {
   const business = localBusiness || (snapshotBiz?.profile.slug === slug ? snapshotBiz : undefined);
 
   const [loadingRemote, setLoadingRemote] = useState(false);
+  const fetchedSlugRef = useRef<string | null>(null);
+  const hydratedTokenRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (snapshotBiz && !localBusiness) {
+    if (snapshotBiz && snapshotToken && hydratedTokenRef.current !== snapshotToken) {
+      hydratedTokenRef.current = snapshotToken;
       hydrateSharedBusiness(snapshotBiz);
     }
-  }, [snapshotBiz, localBusiness, hydrateSharedBusiness]);
+  }, [snapshotBiz, snapshotToken, hydrateSharedBusiness]);
 
   useEffect(() => {
-    if (!business && slug && isFirebaseLive) {
+    if (!business && slug && isFirebaseLive && fetchedSlugRef.current !== slug) {
+      fetchedSlugRef.current = slug;
       setLoadingRemote(true);
       fetchBusinessBySlug(slug).finally(() => setLoadingRemote(false));
     }
   }, [business, slug, isFirebaseLive, fetchBusinessBySlug]);
+
+  useEffect(() => {
+    if (!isFirebaseLive || !business?.profile.id) return;
+    return subscribeToBusiness(business.profile.id);
+  }, [isFirebaseLive, business?.profile.id, subscribeToBusiness]);
 
   // Live 30s ticker so appointment time-remaining countdown stays fresh
   const [, setNowTick] = useState(0);

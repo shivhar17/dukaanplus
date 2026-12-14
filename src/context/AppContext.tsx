@@ -93,6 +93,7 @@ interface AppContextValue {
   registerBusiness: (input: RegisterBusinessInput) => BusinessProfile;
   getBusinessBySlug: (slug: string) => BusinessWorkspaceData | undefined;
   fetchBusinessBySlug: (slug: string) => Promise<BusinessWorkspaceData | undefined>;
+  subscribeToBusiness: (businessId: string) => () => void;
   hydrateSharedBusiness: (biz: BusinessWorkspaceData) => void;
   resetDemoData: () => void;
   updateStorefront: (
@@ -717,6 +718,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch {
       return undefined;
     }
+  };
+
+  const subscribeToBusiness = (businessId: string): (() => void) => {
+    if (!isFirebaseConfigured || !db || !businessId) return () => {};
+    const bizRef = doc(db, 'businesses', businessId);
+    return onSnapshot(bizRef, (snap) => {
+      if (snap.exists()) {
+        const remote = snap.data() as BusinessWorkspaceData;
+        setWorkspaces((prev) => ({ ...prev, [remote.profile.id]: remote }));
+      }
+    });
   };
 
   const hydrateSharedBusiness = (biz: BusinessWorkspaceData) => {
@@ -1551,6 +1563,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         registerBusiness,
         getBusinessBySlug,
         fetchBusinessBySlug,
+        subscribeToBusiness,
         hydrateSharedBusiness,
         resetDemoData,
         updateStorefront,
