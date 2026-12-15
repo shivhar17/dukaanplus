@@ -199,9 +199,30 @@ export const PublicStorefrontPage: React.FC = () => {
   const [aptError, setAptError] = useState('');
   const [confirmedAptCode, setConfirmedAptCode] = useState<string | null>(null);
   const [confirmedAptFallback, setConfirmedAptFallback] = useState<SalonAppointment | null>(null);
-  const [aptTrackCode, setAptTrackCode] = useState('');
-  const [aptTrackPhone, setAptTrackPhone] = useState('');
-  const [trackedAptKey, setTrackedAptKey] = useState<{ code: string; phone: string } | null>(null);
+  const [aptTrackCode, setAptTrackCode] = useState(() => {
+    try {
+      const saved = slug ? localStorage.getItem(`dukaanplus_last_apt_${slug}`) : null;
+      return saved ? JSON.parse(saved).code || '' : '';
+    } catch {
+      return '';
+    }
+  });
+  const [aptTrackPhone, setAptTrackPhone] = useState(() => {
+    try {
+      const saved = slug ? localStorage.getItem(`dukaanplus_last_apt_${slug}`) : null;
+      return saved ? JSON.parse(saved).phone || '' : '';
+    } catch {
+      return '';
+    }
+  });
+  const [trackedAptKey, setTrackedAptKey] = useState<{ code: string; phone: string } | null>(() => {
+    try {
+      const saved = slug ? localStorage.getItem(`dukaanplus_last_apt_${slug}`) : null;
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
   const [aptNotFound, setAptNotFound] = useState(false);
 
   // Repair Storefront State
@@ -276,7 +297,15 @@ export const PublicStorefrontPage: React.FC = () => {
     );
   }
 
-  const { profile, products, groceryCategories, salonServices, staff, repairServices } = business;
+  const {
+    profile,
+    products = [],
+    groceryCategories = [],
+    salonServices = [],
+    staff = [],
+    repairServices = [],
+    appointments = [],
+  } = business;
   const sf = profile.storefront;
 
   if (!sf.published) {
@@ -326,12 +355,15 @@ export const PublicStorefrontPage: React.FC = () => {
   };
 
   const confirmedApt = confirmedAptCode
-    ? business.appointments.find((a) => a.bookingCode === confirmedAptCode) ||
+    ? appointments.find((a) => a.bookingCode === confirmedAptCode) ||
       confirmedAptFallback
     : null;
 
   const trackedApt = trackedAptKey
-    ? lookupAppointment(profile.id, trackedAptKey.code, trackedAptKey.phone) || null
+    ? lookupAppointment(profile.id, trackedAptKey.code, trackedAptKey.phone) ||
+      (confirmedAptFallback && confirmedAptFallback.bookingCode === trackedAptKey.code
+        ? confirmedAptFallback
+        : null)
     : null;
 
   // Salon booking handler
@@ -363,6 +395,19 @@ export const PublicStorefrontPage: React.FC = () => {
       setConfirmedAptCode(res.appointment.bookingCode);
       setAptTrackCode(res.appointment.bookingCode);
       setAptTrackPhone(res.appointment.customerPhone);
+      const trackPair = {
+        code: res.appointment.bookingCode,
+        phone: res.appointment.customerPhone,
+      };
+      setTrackedAptKey(trackPair);
+      setAptNotFound(false);
+      try {
+        if (slug) {
+          localStorage.setItem(`dukaanplus_last_apt_${slug}`, JSON.stringify(trackPair));
+        }
+      } catch {
+        // ignore
+      }
     }
     setSCustName('');
     setSCustPhone('');

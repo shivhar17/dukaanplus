@@ -1225,9 +1225,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!service) return { ok: false, error: 'Selected service not found.' };
 
     // Auto-pick available staff if none specified (and handle salons with 0 staff added yet)
-    let chosenStaff = biz.staff.find((m) => m.id === input.staffId);
+    const staffList = biz.staff || [];
+    let chosenStaff = staffList.find((m) => m.id === input.staffId);
     if (!chosenStaff) {
-      if (biz.staff.length === 0) {
+      if (staffList.length === 0) {
         const conflictCheck = checkSlotConflict(
           businessId,
           input.date,
@@ -1243,11 +1244,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           role: 'Stylist',
           phone: biz.profile.phone,
           available: true,
-          workingHours: `${biz.salonWorkingHours.start} - ${biz.salonWorkingHours.end}`,
+          workingHours: `${biz.salonWorkingHours?.start || '09:00'} - ${biz.salonWorkingHours?.end || '21:00'}`,
           offDays: [],
         };
       } else {
-        chosenStaff = biz.staff.find(
+        chosenStaff = staffList.find(
           (m) =>
             m.available &&
             !checkSlotConflict(businessId, input.date, input.timeSlot, service.durationMinutes, m.id).conflict
@@ -1275,7 +1276,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     }
 
-    const custRef = resolveCustomerRef(biz.customers, input.customerPhone);
+    const custRef = resolveCustomerRef(biz.customers || [], input.customerPhone);
     const appointment: SalonAppointment = {
       id: `apt-${Date.now()}`,
       bookingCode: generateBookingCode(),
@@ -1299,7 +1300,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     updateWorkspace(businessId, (curr) => {
       const updatedCustomers = upsertCustomer(
-        curr.customers,
+        curr.customers || [],
         appointment.customerName,
         appointment.customerPhone,
         0,
@@ -1321,9 +1322,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
       return {
         ...curr,
-        appointments: [appointment, ...curr.appointments],
+        appointments: [appointment, ...(curr.appointments || [])],
         customers: updatedCustomers,
-        payments: [payment, ...curr.payments],
+        payments: [payment, ...(curr.payments || [])],
       };
     });
 
@@ -1391,7 +1392,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!biz) return undefined;
     const cleanCode = bookingOrUserId.trim().toUpperCase();
     const cleanPhone = phone.replace(/\D/g, '').slice(-10);
-    return biz.appointments.find(
+    return (biz.appointments || []).find(
       (a) =>
         (a.bookingCode.toUpperCase() === cleanCode ||
           (a.customerCode && a.customerCode.toUpperCase() === cleanCode)) &&
