@@ -10,6 +10,7 @@ import { BillingPaymentsPanel } from '../components/dashboard/BillingPaymentsPan
 import { AnalyticsPanel } from '../components/dashboard/AnalyticsPanel';
 import { StorefrontCustomizer } from '../components/dashboard/StorefrontCustomizer';
 import { DukaanPlusAIPanel } from '../components/dashboard/DukaanPlusAIPanel';
+import { SubscriptionPanel } from '../components/dashboard/SubscriptionPanel';
 
 export const DashboardPage: React.FC = () => {
   const { currentUser, activeBusiness } = useApp();
@@ -31,11 +32,18 @@ export const DashboardPage: React.FC = () => {
   const category = activeBusiness.profile.category;
 
   const renderContent = () => {
-    if (activeTab === 'customers') return <CustomersPanel />;
+    if (activeTab === 'customers') {
+      return <CustomersPanel onOpenSubscriptionTab={() => setActiveTab('subscription')} />;
+    }
     if (activeTab === 'payments') return <BillingPaymentsPanel />;
-    if (activeTab === 'analytics') return <AnalyticsPanel />;
+    if (activeTab === 'analytics') {
+      return <AnalyticsPanel onOpenSubscriptionTab={() => setActiveTab('subscription')} />;
+    }
     if (activeTab === 'storefront') return <StorefrontCustomizer />;
-    if (activeTab === 'ai') return <DukaanPlusAIPanel />;
+    if (activeTab === 'subscription') return <SubscriptionPanel />;
+    if (activeTab === 'ai') {
+      return <DukaanPlusAIPanel onOpenSubscriptionTab={() => setActiveTab('subscription')} />;
+    }
 
     if (category === 'grocery') {
       return <GroceryDashboard activeTab={activeTab} onNavigateTab={setActiveTab} />;

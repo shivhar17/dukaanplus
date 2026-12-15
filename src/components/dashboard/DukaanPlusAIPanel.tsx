@@ -1,14 +1,26 @@
 import React, { useState } from 'react';
-import { Bot, Info, Send, Sparkles } from 'lucide-react';
+import { Bot, Crown, Info, Send, Sparkles } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { formatINR, getTodayISO, getTomorrowISO } from '../../utils/helpers';
+import {
+  PREMIUM_PRICE_INR,
+  formatINR,
+  getTodayISO,
+  getTomorrowISO,
+  isPremiumPlan,
+} from '../../utils/helpers';
 
 interface Message {
   role: 'user' | 'assistant';
   text: string;
 }
 
-export const DukaanPlusAIPanel: React.FC = () => {
+interface DukaanPlusAIPanelProps {
+  onOpenSubscriptionTab?: () => void;
+}
+
+export const DukaanPlusAIPanel: React.FC<DukaanPlusAIPanelProps> = ({
+  onOpenSubscriptionTab,
+}) => {
   const { activeBusiness } = useApp();
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<Message[]>([
@@ -23,12 +35,29 @@ export const DukaanPlusAIPanel: React.FC = () => {
 
   if (!activeBusiness) return null;
   const { profile, products, orders, appointments, repairs, payments, customers } = activeBusiness;
+  const isPremium = isPremiumPlan(profile);
 
   const today = getTodayISO();
   const tomorrow = getTomorrowISO();
 
   const answerFromRealData = (query: string): string => {
     const q = query.toLowerCase();
+
+    if (
+      !isPremium &&
+      (q.includes('customer') ||
+        q.includes('client') ||
+        q.includes('analytic') ||
+        q.includes('report') ||
+        q.includes('popular') ||
+        q.includes('top') ||
+        q.includes('best') ||
+        q.includes('sale') ||
+        q.includes('revenue') ||
+        q.includes('earning'))
+    ) {
+      return `Customer & Revenue Analytics insights are exclusive to the DukaanPlus Premium plan (₹${PREMIUM_PRICE_INR}/month). Upgrade in "Subscription & Plan" to unlock customer spending analytics, top-selling reports, and 7-day revenue charts.`;
+    }
 
     if (q.includes('sale') || q.includes('revenue') || q.includes('earning')) {
       const todayPaid = payments
@@ -115,6 +144,10 @@ export const DukaanPlusAIPanel: React.FC = () => {
       return `External LLM AI is not configured (VITE_GEMINI_API_KEY is unset). To avoid inventing fake answers, DukaanPlus AI only answers verified store queries from your real records. Try asking about "sales today", "low stock", "popular service", "tomorrow appointments", or "pending repairs".`;
     }
 
+    if (!isPremium) {
+      return `Live Summary for ${profile.name} (Freemium Plan): ${payments.length} invoices recorded. Upgrade to Premium (₹${PREMIUM_PRICE_INR}/month) to unlock Customer Insights & Revenue Analytics.`;
+    }
+
     return `Live Summary for ${profile.name}: ${customers.length} customers, ${payments.length} invoices (${formatINR(
       payments.filter((p) => p.status === 'Paid').reduce((s, p) => s + p.amount, 0)
     )} collected).`;
@@ -140,7 +173,29 @@ export const DukaanPlusAIPanel: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      {/* Setup status banner */}
+        {/* Setup status banner */}
+      {!isPremium && (
+        <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-blue-900">
+          <div className="flex items-start gap-2.5">
+            <Crown size={17} className="text-amber-600 shrink-0 mt-0.5" />
+            <div>
+              <strong>Freemium Plan Active:</strong> Operational queries (low stock, appointments,
+              repairs) work on Freemium. Customer &amp; revenue analytics insights unlock on{' '}
+              <strong>Premium (₹{PREMIUM_PRICE_INR}/month)</strong>.
+            </div>
+          </div>
+          {onOpenSubscriptionTab && (
+            <button
+              type="button"
+              onClick={onOpenSubscriptionTab}
+              className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shrink-0 cursor-pointer"
+            >
+              Upgrade ₹{PREMIUM_PRICE_INR}/mo
+            </button>
+          )}
+        </div>
+      )}
+
       {!hasExternalAI && (
         <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3 text-xs text-amber-900">
           <Info size={18} className="text-amber-600 shrink-0 mt-0.5" />

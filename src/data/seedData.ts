@@ -1,8 +1,15 @@
 import type { BusinessWorkspaceData } from '../types';
-import { getDaysAgoISO, getTodayISO, getTomorrowISO, makeSvgIllustration } from '../utils/helpers';
+import {
+  getDaysAgoISO,
+  getDaysLaterISO,
+  getTodayISO,
+  getTomorrowISO,
+  makeSvgIllustration,
+} from '../utils/helpers';
 
 const today = getTodayISO();
 const tomorrow = getTomorrowISO();
+const renewal30 = getDaysLaterISO(25);
 const y1 = getDaysAgoISO(1);
 const y2 = getDaysAgoISO(2);
 const y3 = getDaysAgoISO(3);
@@ -29,6 +36,25 @@ export function createSeededWorkspaces(): Record<string, BusinessWorkspaceData> 
       openingHours: '7:00 AM - 10:00 PM',
       upiId: 'sharmakirana@okicici',
       createdAt: y5,
+      subscription: {
+        plan: 'freemium',
+        monthlyPrice: 0,
+        billingCycle: 'monthly',
+        status: 'active',
+        startedAt: y5,
+        renewsAt: renewal30,
+        paymentMethod: 'Free',
+        history: [
+          {
+            id: 'sub-g1',
+            plan: 'freemium',
+            amount: 0,
+            method: 'Free',
+            date: y5,
+            note: 'Freemium starter monthly plan activated',
+          },
+        ],
+      },
       storefront: {
         template: 'fresh',
         logoUrl: makeSvgIllustration('SK', '#dcfce7', '🛒'),
@@ -328,6 +354,25 @@ export function createSeededWorkspaces(): Record<string, BusinessWorkspaceData> 
       openingHours: '10:00 AM - 8:30 PM',
       upiId: 'glowgrace@okaxis',
       createdAt: y5,
+      subscription: {
+        plan: 'freemium',
+        monthlyPrice: 0,
+        billingCycle: 'monthly',
+        status: 'active',
+        startedAt: y5,
+        renewsAt: renewal30,
+        paymentMethod: 'Free',
+        history: [
+          {
+            id: 'sub-s1',
+            plan: 'freemium',
+            amount: 0,
+            method: 'Free',
+            date: y5,
+            note: 'Freemium starter monthly plan activated',
+          },
+        ],
+      },
       storefront: {
         template: 'modern',
         logoUrl: makeSvgIllustration('G&G', '#e0f2fe', '💇‍♀️'),
@@ -602,6 +647,25 @@ export function createSeededWorkspaces(): Record<string, BusinessWorkspaceData> 
       openingHours: '9:30 AM - 9:00 PM',
       upiId: 'quickfix@ybl',
       createdAt: y5,
+      subscription: {
+        plan: 'freemium',
+        monthlyPrice: 0,
+        billingCycle: 'monthly',
+        status: 'active',
+        startedAt: y5,
+        renewsAt: renewal30,
+        paymentMethod: 'Free',
+        history: [
+          {
+            id: 'sub-r1',
+            plan: 'freemium',
+            amount: 0,
+            method: 'Free',
+            date: y5,
+            note: 'Freemium starter monthly plan activated',
+          },
+        ],
+      },
       storefront: {
         template: 'classic',
         logoUrl: makeSvgIllustration('QF', '#e0e7ff', '🔧'),

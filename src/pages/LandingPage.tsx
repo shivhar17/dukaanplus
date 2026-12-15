@@ -8,8 +8,10 @@ import {
   CheckCircle2,
   ChevronDown,
   Clock,
+  Crown,
   ExternalLink,
   FileText,
+  Lock,
   Mail,
   MapPin,
   MessageCircle,
@@ -20,10 +22,11 @@ import {
   ShoppingBasket,
   Sparkles,
   Store,
+  Users,
   Wrench,
 } from 'lucide-react';
 import { Logo } from '../components/Logo';
-import { formatINR, getTodayISO } from '../utils/helpers';
+import { PREMIUM_PRICE_INR, formatINR, getTodayISO } from '../utils/helpers';
 import { useApp } from '../context/AppContext';
 import type { BusinessCategory } from '../types';
 
@@ -67,6 +70,10 @@ const FAQS = [
   {
     q: 'How does WhatsApp integration work?',
     a: 'DukaanPlus uses WhatsApp Click-to-Chat with pre-filled messages so you can share catalogs, send order confirmations, appointment details, or repair updates in one tap.',
+  },
+  {
+    q: 'What is included in Freemium vs Premium (₹299/month)?',
+    a: 'Freemium (₹0/month) gives you the category dashboard, orders/bookings/repairs, Cash & UPI invoices, public storefront, and QR code. Premium (₹299/month) unlocks full Customer Management (USR-XXXX customer profiles, spending & visit history) and Revenue Analytics & Reports.',
   },
   {
     q: 'Is my business data kept separate from other businesses?',
@@ -136,6 +143,9 @@ export const LandingPage: React.FC = () => {
             </a>
             <a href="#preview" className="hover:text-blue-600 transition-colors">
               Preview
+            </a>
+            <a href="#pricing" className="hover:text-blue-600 transition-colors">
+              Pricing
             </a>
             <a href="#faq" className="hover:text-blue-600 transition-colors">
               FAQ
@@ -719,6 +729,126 @@ export const LandingPage: React.FC = () => {
                 </div>
               </div>
             )}
+          </div>
+        </div>
+      </section>
+
+      {/* Monthly Subscription Pricing */}
+      <section id="pricing" className="py-16 bg-slate-50 border-t border-slate-200/70">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-2xl mx-auto mb-10">
+            <span className="text-xs font-bold uppercase tracking-wider text-blue-600">
+              Simple Monthly Pricing
+            </span>
+            <h2 className="text-3xl font-bold text-slate-900 mt-2">
+              Start Free, Upgrade When You Grow
+            </h2>
+            <p className="text-slate-600 mt-2 text-sm">
+              Choose Freemium for daily shop operations, or upgrade to Premium for ₹
+              {PREMIUM_PRICE_INR}/month to unlock full Customer Management &amp; Analytics Reports.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-6">
+            {/* Freemium Card */}
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-7 shadow-sm flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Freemium Plan
+                  </span>
+                  <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                    Monthly
+                  </span>
+                </div>
+                <h3 className="text-xl font-bold text-slate-900 mt-2">Freemium</h3>
+                <div className="mt-2 flex items-baseline gap-1">
+                  <span className="text-3xl font-extrabold text-slate-900">₹0</span>
+                  <span className="text-sm text-slate-500">/ month</span>
+                </div>
+                <p className="text-xs text-slate-600 mt-2">
+                  Everything a shop needs to accept digital orders, bookings, or repairs.
+                </p>
+                <ul className="mt-5 space-y-2.5 text-sm">
+                  {[
+                    'Tailored Dashboard (Grocery / Salon / Repair)',
+                    'Orders, Appointments & Repair Status Tracking',
+                    'Cash / UPI Billing & PDF Invoices',
+                    'Public Storefront (/store/name) & Printable QR',
+                    'WhatsApp Click-to-Chat Updates',
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2 text-slate-700">
+                      <CheckCircle2 size={16} className="text-emerald-600 shrink-0 mt-0.5" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                  <li className="flex items-start gap-2 text-slate-400">
+                    <Lock size={16} className="shrink-0 mt-0.5" />
+                    <span>Customer Directory &amp; Spending History (Premium)</span>
+                  </li>
+                  <li className="flex items-start gap-2 text-slate-400">
+                    <Lock size={16} className="shrink-0 mt-0.5" />
+                    <span>Revenue Analytics &amp; Performance Charts (Premium)</span>
+                  </li>
+                </ul>
+              </div>
+              <Link
+                to="/auth?mode=signup"
+                className="mt-6 w-full py-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-800 text-center text-sm font-semibold transition-colors"
+              >
+                Start Free
+              </Link>
+            </div>
+
+            {/* Premium Card */}
+            <div className="bg-white rounded-2xl border-2 border-blue-600 p-6 sm:p-7 shadow-md flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-blue-600">
+                    <Crown size={13} className="text-amber-500" /> Premium Plan
+                  </span>
+                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                    Most Popular
+                  </span>
+                </div>
+                <h3 className="text-xl font-bold text-slate-900 mt-2">Premium</h3>
+                <div className="mt-2 flex items-baseline gap-1">
+                  <span className="text-3xl font-extrabold text-blue-600">₹{PREMIUM_PRICE_INR}</span>
+                  <span className="text-sm text-slate-500">/ month</span>
+                </div>
+                <p className="text-xs text-slate-600 mt-2">
+                  Unlock deep customer intelligence, visit tracking, and business analytics.
+                </p>
+                <ul className="mt-5 space-y-2.5 text-sm">
+                  <li className="flex items-start gap-2 text-slate-700">
+                    <CheckCircle2 size={16} className="text-emerald-600 shrink-0 mt-0.5" />
+                    <span>All Freemium features included</span>
+                  </li>
+                  <li className="flex items-start gap-2 text-slate-900 font-medium">
+                    <Users size={16} className="text-blue-600 shrink-0 mt-0.5" />
+                    <span>Full Customer Info (USR-XXXX IDs, spend &amp; history)</span>
+                  </li>
+                  <li className="flex items-start gap-2 text-slate-900 font-medium">
+                    <BarChart3 size={16} className="text-blue-600 shrink-0 mt-0.5" />
+                    <span>Full Analytics &amp; Reports (Daily/Weekly/Monthly charts)</span>
+                  </li>
+                  <li className="flex items-start gap-2 text-slate-700">
+                    <CheckCircle2 size={16} className="text-emerald-600 shrink-0 mt-0.5" />
+                    <span>Top-Selling Products &amp; Services Insights</span>
+                  </li>
+                  <li className="flex items-start gap-2 text-slate-700">
+                    <CheckCircle2 size={16} className="text-emerald-600 shrink-0 mt-0.5" />
+                    <span>Customer &amp; Revenue Queries in DukaanPlus AI</span>
+                  </li>
+                </ul>
+              </div>
+              <Link
+                to="/auth?mode=signup"
+                className="mt-6 w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-center text-sm font-semibold transition-colors"
+              >
+                Get Premium (₹{PREMIUM_PRICE_INR}/month)
+              </Link>
+            </div>
           </div>
         </div>
       </section>

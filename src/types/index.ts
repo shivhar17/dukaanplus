@@ -21,6 +21,28 @@ export type RepairStatus =
 export type PaymentMethod = 'Cash' | 'UPI' | 'Pending';
 export type PaymentStatus = 'Paid' | 'Pending' | 'Partial';
 
+export type SubscriptionPlan = 'freemium' | 'premium';
+
+export interface SubscriptionPaymentRecord {
+  id: string;
+  plan: SubscriptionPlan;
+  amount: number;
+  method: 'Free' | 'UPI' | 'Cash';
+  date: string;
+  note?: string;
+}
+
+export interface SubscriptionInfo {
+  plan: SubscriptionPlan;
+  monthlyPrice: number; // 0 for freemium, 299 for premium
+  billingCycle: 'monthly';
+  status: 'active';
+  startedAt: string; // YYYY-MM-DD
+  renewsAt: string; // YYYY-MM-DD
+  paymentMethod?: 'Free' | 'UPI' | 'Cash';
+  history?: SubscriptionPaymentRecord[];
+}
+
 export interface UserAccount {
   id: string;
   name: string;
@@ -59,6 +81,7 @@ export interface BusinessProfile {
   openingHours: string;
   upiId?: string;
   createdAt: string;
+  subscription?: SubscriptionInfo;
   storefront: StorefrontConfig;
 }
 

@@ -35,15 +35,19 @@ import type {
   SalonService,
   SalonStaff,
   StorefrontConfig,
+  SubscriptionPlan,
   Supplier,
   UserAccount,
 } from '../types';
 import {
+  PREMIUM_PRICE_INR,
   generateBookingCode,
   generateCustomerCode,
   generateInvoiceNumber,
   generateOrderNumber,
   generateRepairId,
+  getDaysLaterISO,
+  getEffectiveSubscription,
   getTodayISO,
   makeSvgIllustration,
   slugify,
@@ -82,6 +86,7 @@ interface RegisterBusinessInput {
   city: string;
   openingHours: string;
   upiId?: string;
+  plan?: SubscriptionPlan;
 }
 
 interface AppContextValue {
@@ -106,6 +111,12 @@ interface AppContextValue {
     businessId: string,
     storefront: Partial<StorefrontConfig>,
     profilePatch?: Partial<BusinessProfile>
+  ) => void;
+  updateSubscriptionPlan: (
+    businessId: string,
+    plan: SubscriptionPlan,
+    paymentMethod?: 'Free' | 'UPI' | 'Cash',
+    note?: string
   ) => void;
   // Grocery
   addGroceryCategory: (businessId: string, name: string) => void;
@@ -633,6 +644,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       openingHours: input.openingHours || '9:00 AM - 9:00 PM',
       upiId: input.upiId || '',
       createdAt: getTodayISO(),
+      subscription: {
+        plan: input.plan || 'freemium',
+        monthlyPrice: input.plan === 'premium' ? PREMIUM_PRICE_INR : 0,
+        billingCycle: 'monthly',
+        status: 'active',
+        startedAt: getTodayISO(),
+        renewsAt: getDaysLaterISO(30),
+        paymentMethod: input.plan === 'premium' ? 'UPI' : 'Free',
+        history: [
+          {
+            id: `sub-${Date.now()}`,
+            plan: input.plan || 'freemium',
+            amount: input.plan === 'premium' ? PREMIUM_PRICE_INR : 0,
+            method: input.plan === 'premium' ? 'UPI' : 'Free',
+            date: getTodayISO(),
+            note:
+              input.plan === 'premium'
+                ? 'Premium ₹299/month activated during onboarding'
+                : 'Freemium ₹0/month plan activated',
+          },
+        ],
+      },
       storefront: {
         template: cfg.template,
         logoUrl: makeSvgIllustration(input.name.slice(0, 2).toUpperCase(), '#e0f2fe', cfg.emoji),
@@ -989,6 +1022,51 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         storefront: { ...biz.profile.storefront, ...storefront },
       },
     }));
+  };
+
+  const updateSubscriptionPlan = (
+    businessId: string,
+    plan: SubscriptionPlan,
+    paymentMethod?: 'Free' | 'UPI' | 'Cash',
+    note?: string
+  ) => {
+    const todayDate = getTodayISO();
+    const renewDate = getDaysLaterISO(30);
+    const amount = plan === 'premium' ? PREMIUM_PRICE_INR : 0;
+    const method: 'Free' | 'UPI' | 'Cash' =
+      paymentMethod || (plan === 'premium' ? 'UPI' : 'Free');
+
+    updateWorkspace(businessId, (biz) => {
+      const currentSub = getEffectiveSubscription(biz.profile);
+      const entry = {
+        id: `sub-${Date.now()}`,
+        plan,
+        amount,
+        method,
+        date: todayDate,
+        note:
+          note ||
+          (plan === 'premium'
+            ? `Upgraded to Premium (₹${PREMIUM_PRICE_INR}/month) via ${method}`
+            : 'Switched to Freemium (₹0/month)'),
+      };
+      return {
+        ...biz,
+        profile: {
+          ...biz.profile,
+          subscription: {
+            plan,
+            monthlyPrice: amount,
+            billingCycle: 'monthly',
+            status: 'active',
+            startedAt: todayDate,
+            renewsAt: renewDate,
+            paymentMethod: method,
+            history: [entry, ...(currentSub.history || [])].slice(0, 12),
+          },
+        },
+      };
+    });
   };
 
   // --- Grocery Actions ---
@@ -1648,6 +1726,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         hydrateSharedBusiness,
         resetDemoData,
         updateStorefront,
+        updateSubscriptionPlan,
         addGroceryCategory,
         addProduct,
         updateProduct,

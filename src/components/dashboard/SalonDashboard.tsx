@@ -4,6 +4,7 @@ import {
   Calendar,
   Clock,
   Edit2,
+  Lock,
   MessageCircle,
   Plus,
   Scissors,
@@ -19,6 +20,7 @@ import {
   formatINR,
   getShareableStoreUrl,
   getTodayISO,
+  isPremiumPlan,
   makeSvgIllustration,
 } from '../../utils/helpers';
 
@@ -185,10 +187,29 @@ export const SalonDashboard: React.FC<SalonDashboardProps> = ({ activeTab, onNav
             <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
               <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
                 <span>Total Customers</span>
-                <Users size={18} className="text-indigo-600" />
+                {isPremiumPlan(profile) ? (
+                  <Users size={18} className="text-indigo-600" />
+                ) : (
+                  <Lock size={16} className="text-amber-600" />
+                )}
               </div>
-              <p className="text-2xl font-bold text-slate-900 mt-2">{customers.length}</p>
-              <p className="text-xs text-slate-500 mt-1">Registered salon clients</p>
+              {isPremiumPlan(profile) ? (
+                <>
+                  <p className="text-2xl font-bold text-slate-900 mt-2">{customers.length}</p>
+                  <p className="text-xs text-slate-500 mt-1">Registered salon clients</p>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm font-bold text-amber-700 mt-2.5">Premium Only</p>
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab('subscription')}
+                    className="text-xs text-blue-600 font-semibold hover:underline mt-1 cursor-pointer"
+                  >
+                    Unlock in ₹299/mo plan →
+                  </button>
+                </>
+              )}
             </div>
 
             <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">

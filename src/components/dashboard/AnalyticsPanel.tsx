@@ -10,13 +10,29 @@ import {
 } from 'recharts';
 import { BarChart3 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { formatINR, getDaysAgoISO, getTodayISO } from '../../utils/helpers';
+import { formatINR, getDaysAgoISO, getTodayISO, isPremiumPlan } from '../../utils/helpers';
+import { PremiumFeatureGate } from './PremiumFeatureGate';
 
-export const AnalyticsPanel: React.FC = () => {
+interface AnalyticsPanelProps {
+  onOpenSubscriptionTab?: () => void;
+}
+
+export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({ onOpenSubscriptionTab }) => {
   const { activeBusiness } = useApp();
 
   if (!activeBusiness) return null;
   const { profile, payments, orders, products, appointments, repairs } = activeBusiness;
+
+  if (!isPremiumPlan(profile)) {
+    return (
+      <PremiumFeatureGate
+        featureType="analytics"
+        featureName="Analytics & Revenue Reports"
+        description="Unlock daily, weekly, and total revenue tracking, 7-day Paid vs Pending collection charts, and top-selling product or service breakdowns on the DukaanPlus Premium plan."
+        onOpenSubscriptionTab={onOpenSubscriptionTab}
+      />
+    );
+  }
 
   const today = getTodayISO();
   const last7Days = Array.from({ length: 7 }, (_, i) => getDaysAgoISO(6 - i));

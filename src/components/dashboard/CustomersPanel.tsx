@@ -1,9 +1,20 @@
 import React, { useState } from 'react';
 import { MessageCircle, Plus, Search, Users } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { buildWhatsAppLink, formatINR, getShareableStoreUrl, getTodayISO } from '../../utils/helpers';
+import {
+  buildWhatsAppLink,
+  formatINR,
+  getShareableStoreUrl,
+  getTodayISO,
+  isPremiumPlan,
+} from '../../utils/helpers';
+import { PremiumFeatureGate } from './PremiumFeatureGate';
 
-export const CustomersPanel: React.FC = () => {
+interface CustomersPanelProps {
+  onOpenSubscriptionTab?: () => void;
+}
+
+export const CustomersPanel: React.FC<CustomersPanelProps> = ({ onOpenSubscriptionTab }) => {
   const { activeBusiness, addCustomer, isFirestoreReady } = useApp();
   const [search, setSearch] = useState('');
   const [showAdd, setShowAdd] = useState(false);
@@ -15,6 +26,17 @@ export const CustomersPanel: React.FC = () => {
 
   if (!activeBusiness) return null;
   const { profile, customers } = activeBusiness;
+
+  if (!isPremiumPlan(profile)) {
+    return (
+      <PremiumFeatureGate
+        featureType="customers"
+        featureName="Customer Management & History"
+        description="Access your full customer directory, persistent USR-XXXX customer IDs, visit counts, total spending, service/order history, and direct WhatsApp customer outreach on the DukaanPlus Premium plan."
+        onOpenSubscriptionTab={onOpenSubscriptionTab}
+      />
+    );
+  }
 
   const filtered = customers.filter(
     (c) =>

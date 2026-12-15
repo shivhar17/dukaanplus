@@ -5,8 +5,10 @@ import {
   Bot,
   Calendar,
   CreditCard,
+  Crown,
   ExternalLink,
   LayoutDashboard,
+  Lock,
   LogOut,
   Menu,
   Package,
@@ -24,12 +26,17 @@ import {
 import { Logo } from '../Logo';
 import { useApp } from '../../context/AppContext';
 import type { BusinessCategory } from '../../types';
-import { getShareableStorePath } from '../../utils/helpers';
+import {
+  PREMIUM_PRICE_INR,
+  getShareableStorePath,
+  isPremiumPlan,
+} from '../../utils/helpers';
 
 export interface NavTab {
   id: string;
   label: string;
   icon: React.FC<{ size?: number }>;
+  premiumOnly?: boolean;
 }
 
 interface DashboardLayoutProps {
@@ -51,6 +58,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   if (!activeBusiness) return null;
 
   const { profile } = activeBusiness;
+  const isPremium = isPremiumPlan(profile);
 
   const categoryTabs: Record<BusinessCategory, NavTab[]> = {
     grocery: [
@@ -73,10 +81,11 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   };
 
   const sharedTabs: NavTab[] = [
-    { id: 'customers', label: 'Customers', icon: Users },
+    { id: 'customers', label: 'Customers', icon: Users, premiumOnly: true },
     { id: 'payments', label: 'Billing & Payments', icon: CreditCard },
-    { id: 'analytics', label: 'Analytics & Reports', icon: BarChart3 },
+    { id: 'analytics', label: 'Analytics & Reports', icon: BarChart3, premiumOnly: true },
     { id: 'storefront', label: 'Storefront & QR', icon: Palette },
+    { id: 'subscription', label: 'Subscription & Plan', icon: Crown },
     { id: 'ai', label: 'DukaanPlus AI', icon: Bot },
   ];
 
@@ -111,12 +120,27 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
       <div className="p-4 border-b border-slate-100">
         <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
           <p className="font-bold text-sm text-slate-900 truncate">{profile.name}</p>
-          <div className="mt-1.5 flex items-center gap-1.5">
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             <span
               className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${categoryBadge.cls}`}
             >
               <categoryBadge.icon size={11} /> {categoryBadge.label}
             </span>
+            <button
+              type="button"
+              onClick={() => {
+                onTabChange('subscription');
+                setMobileOpen(false);
+              }}
+              className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border cursor-pointer ${
+                isPremium
+                  ? 'bg-amber-50 text-amber-700 border-amber-200'
+                  : 'bg-slate-200/70 text-slate-700 border-slate-300 hover:bg-blue-50 hover:text-blue-700'
+              }`}
+            >
+              <Crown size={10} />
+              {isPremium ? `Premium ₹${PREMIUM_PRICE_INR}/mo` : 'Freemium ₹0/mo'}
+            </button>
           </div>
         </div>
       </div>
@@ -131,14 +155,28 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
                 onTabChange(tab.id);
                 setMobileOpen(false);
               }}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
+              className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
                 active
                   ? 'bg-blue-50 text-blue-700 font-semibold'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
-              <tab.icon size={18} />
-              <span>{tab.label}</span>
+              <span className="flex items-center gap-3 min-w-0">
+                <tab.icon size={18} />
+                <span className="truncate">{tab.label}</span>
+              </span>
+              {tab.premiumOnly && (
+                <span
+                  className={`inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-md shrink-0 ${
+                    isPremium
+                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      : 'bg-amber-50 text-amber-700 border border-amber-200'
+                  }`}
+                >
+                  {!isPremium && <Lock size={9} />}
+                  PRO
+                </span>
+              )}
             </button>
           );
         })}
@@ -220,6 +258,18 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
           </div>
 
           <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => onTabChange('subscription')}
+              className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
+                isPremium
+                  ? 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+                  : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
+              }`}
+            >
+              <Crown size={14} className="text-amber-600" />
+              {isPremium ? `Premium (₹${PREMIUM_PRICE_INR}/mo)` : `Upgrade • ₹${PREMIUM_PRICE_INR}/mo`}
+            </button>
             <Link
               to={getShareableStorePath(activeBusiness, isFirestoreReady)}
               target="_blank"

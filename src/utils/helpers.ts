@@ -1,5 +1,12 @@
 import { jsPDF } from 'jspdf';
-import type { BusinessProfile, BusinessWorkspaceData, PaymentTransaction } from '../types';
+import type {
+  BusinessProfile,
+  BusinessWorkspaceData,
+  PaymentTransaction,
+  SubscriptionInfo,
+} from '../types';
+
+export const PREMIUM_PRICE_INR = 299;
 
 export function formatINR(amount: number): string {
   return new Intl.NumberFormat('en-IN', {
@@ -39,6 +46,34 @@ export function getDaysAgoISO(days: number): string {
   const offset = now.getTimezoneOffset();
   const local = new Date(now.getTime() - offset * 60000);
   return local.toISOString().split('T')[0];
+}
+
+export function getDaysLaterISO(days: number): string {
+  const now = new Date();
+  now.setDate(now.getDate() + days);
+  const offset = now.getTimezoneOffset();
+  const local = new Date(now.getTime() - offset * 60000);
+  return local.toISOString().split('T')[0];
+}
+
+export function isPremiumPlan(profile?: BusinessProfile): boolean {
+  return profile?.subscription?.plan === 'premium';
+}
+
+export function getEffectiveSubscription(profile?: BusinessProfile): SubscriptionInfo {
+  if (profile?.subscription) {
+    return profile.subscription;
+  }
+  return {
+    plan: 'freemium',
+    monthlyPrice: 0,
+    billingCycle: 'monthly',
+    status: 'active',
+    startedAt: profile?.createdAt || getTodayISO(),
+    renewsAt: getDaysLaterISO(30),
+    paymentMethod: 'Free',
+    history: [],
+  };
 }
 
 export function buildWhatsAppLink(phone: string, message: string): string {

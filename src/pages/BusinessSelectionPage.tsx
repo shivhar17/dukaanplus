@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Clock,
   Coffee,
+  Crown,
   Lock,
   Scissors,
   Shirt,
@@ -17,7 +18,8 @@ import {
 } from 'lucide-react';
 import { Logo } from '../components/Logo';
 import { useApp } from '../context/AppContext';
-import type { BusinessCategory } from '../types';
+import type { BusinessCategory, SubscriptionPlan } from '../types';
+import { PREMIUM_PRICE_INR } from '../utils/helpers';
 
 const ACTIVE_CATEGORIES: {
   id: BusinessCategory;
@@ -78,6 +80,7 @@ export const BusinessSelectionPage: React.FC = () => {
   const [openingHours, setOpeningHours] = useState('9:00 AM - 9:00 PM');
   const [upiId, setUpiId] = useState('');
   const [description, setDescription] = useState('');
+  const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan>('freemium');
 
   const handleCreateBusiness = (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,6 +97,7 @@ export const BusinessSelectionPage: React.FC = () => {
       city,
       openingHours,
       upiId,
+      plan: selectedPlan,
     });
     navigate('/dashboard');
   };
@@ -334,6 +338,53 @@ export const BusinessSelectionPage: React.FC = () => {
                   placeholder="Briefly describe what your shop offers to customers..."
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-2">
+                  Choose Monthly Plan
+                </label>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPlan('freemium')}
+                    className={`p-3.5 rounded-xl border-2 text-left transition-all cursor-pointer ${
+                      selectedPlan === 'freemium'
+                        ? 'border-blue-600 bg-blue-50/40'
+                        : 'border-slate-200 bg-white hover:border-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-sm text-slate-900">Freemium</span>
+                      <span className="text-xs font-extrabold text-slate-700">₹0/mo</span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 mt-1">
+                      Core shop dashboard, orders/bookings/repairs, storefront &amp; QR code.
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPlan('premium')}
+                    className={`p-3.5 rounded-xl border-2 text-left transition-all cursor-pointer ${
+                      selectedPlan === 'premium'
+                        ? 'border-blue-600 bg-blue-50/40'
+                        : 'border-slate-200 bg-white hover:border-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-sm text-slate-900 inline-flex items-center gap-1">
+                        <Crown size={13} className="text-amber-600" /> Premium
+                      </span>
+                      <span className="text-xs font-extrabold text-blue-600">
+                        ₹{PREMIUM_PRICE_INR}/mo
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 mt-1">
+                      Includes full Customer Management &amp; Revenue Analytics Reports.
+                    </p>
+                  </button>
+                </div>
               </div>
 
               <button
