@@ -33,7 +33,7 @@ export const GroceryDashboard: React.FC<GroceryDashboardProps> = ({
 }) => {
   const {
     activeBusiness,
-    isFirebaseLive,
+    isFirestoreReady,
     addProduct,
     updateProduct,
     deleteProduct,
@@ -176,7 +176,7 @@ export const GroceryDashboard: React.FC<GroceryDashboardProps> = ({
     return matchSearch && matchCat;
   });
 
-  const storeUrl = getShareableStoreUrl(activeBusiness, isFirebaseLive);
+  const storeUrl = getShareableStoreUrl(activeBusiness, isFirestoreReady);
 
   return (
     <div className="space-y-6">

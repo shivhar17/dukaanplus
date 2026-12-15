@@ -43,7 +43,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   onTabChange,
   children,
 }) => {
-  const { activeBusiness, logout, loginDemo, resetDemoData, isFirebaseLive } = useApp();
+  const { activeBusiness, logout, loginDemo, resetDemoData, isFirestoreReady, cloudSyncError } =
+    useApp();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -220,7 +221,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
 
           <div className="flex items-center gap-2.5">
             <Link
-              to={getShareableStorePath(activeBusiness, isFirebaseLive)}
+              to={getShareableStorePath(activeBusiness, isFirestoreReady)}
               target="_blank"
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-semibold transition-colors"
             >
@@ -229,7 +230,18 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">{children}</main>
+        <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
+          {cloudSyncError && (
+            <div className="mb-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">
+              <strong>Cloud Firestore Notice:</strong> Firestore Database is not enabled or accessible
+              yet ({cloudSyncError}). Open Firebase Console → <strong>Firestore Database → Create
+              database (Test mode)</strong> for clean short URLs and live cross-device sync. Meanwhile,
+              your <strong>View Public Store</strong>, <strong>Copy Share Link</strong>, and{' '}
+              <strong>QR Code</strong> include an automatic mobile fallback link.
+            </div>
+          )}
+          {children}
+        </main>
       </div>
     </div>
   );

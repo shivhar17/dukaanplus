@@ -4,7 +4,7 @@ import { useApp } from '../../context/AppContext';
 import { buildWhatsAppLink, formatINR, getShareableStoreUrl, getTodayISO } from '../../utils/helpers';
 
 export const CustomersPanel: React.FC = () => {
-  const { activeBusiness, addCustomer, isFirebaseLive } = useApp();
+  const { activeBusiness, addCustomer, isFirestoreReady } = useApp();
   const [search, setSearch] = useState('');
   const [showAdd, setShowAdd] = useState(false);
 
@@ -123,7 +123,7 @@ export const CustomersPanel: React.FC = () => {
               <a
                 href={buildWhatsAppLink(
                   c.phone,
-                  `Hello ${c.name}, thank you for visiting ${profile.name}! Visit our online store anytime: ${getShareableStoreUrl(activeBusiness, isFirebaseLive)}`
+                  `Hello ${c.name}, thank you for visiting ${profile.name}! Visit our online store anytime: ${getShareableStoreUrl(activeBusiness, isFirestoreReady)}`
                 )}
                 target="_blank"
                 rel="noreferrer"

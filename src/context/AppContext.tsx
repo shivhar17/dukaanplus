@@ -89,6 +89,8 @@ interface AppContextValue {
   workspaces: Record<string, BusinessWorkspaceData>;
   activeBusiness: BusinessWorkspaceData | null;
   isFirebaseLive: boolean;
+  isFirestoreReady: boolean;
+  cloudSyncError: string | null;
   login: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   signup: (name: string, email: string, phone: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   resetPassword: (email: string) => Promise<{ ok: boolean; message: string }>;
@@ -259,16 +261,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [phoneDirectory]);
 
+  const [cloudSyncError, setCloudSyncError] = useState<string | null>(null);
+
   // Live Firestore subscription when Firebase is configured
   useEffect(() => {
     if (!isFirebaseConfigured || !db || !currentUser?.businessId) return;
     const bizRef = doc(db, 'businesses', currentUser.businessId);
-    const unsub = onSnapshot(bizRef, (snap) => {
-      if (snap.exists()) {
-        const remote = snap.data() as BusinessWorkspaceData;
-        setWorkspaces((prev) => ({ ...prev, [remote.profile.id]: remote }));
+    const unsub = onSnapshot(
+      bizRef,
+      (snap) => {
+        setCloudSyncError(null);
+        if (snap.exists()) {
+          const remote = snap.data() as BusinessWorkspaceData;
+          if (remote?.profile?.id) {
+            setWorkspaces((prev) => ({ ...prev, [remote.profile.id]: remote }));
+          }
+        }
+      },
+      (err) => {
+        setCloudSyncError(err?.message || 'Firestore connection failed.');
       }
-    });
+    );
     return () => unsub();
   }, [currentUser?.businessId]);
 
@@ -671,7 +684,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       queueMicrotask(() => {
         try {
           if (!db) return;
-          setDoc(doc(db, 'businesses', id), stripUndefined(newWorkspace)).catch(() => {});
+          setDoc(doc(db, 'businesses', id), stripUndefined(newWorkspace))
+            .then(() => setCloudSyncError(null))
+            .catch((err) => setCloudSyncError(err?.message || 'Firestore write failed.'));
           setDoc(
             doc(db, 'users', profile.ownerId),
             stripUndefined({ businessId: id }),
@@ -822,7 +837,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         queueMicrotask(() => {
           try {
             if (!db) return;
-            setDoc(doc(db, 'businesses', businessId), updated).catch(() => {});
+            setDoc(doc(db, 'businesses', businessId), updated)
+              .then(() => setCloudSyncError(null))
+              .catch((err) => setCloudSyncError(err?.message || 'Firestore write failed.'));
           } catch {
             // ignore
           }
@@ -1611,6 +1628,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         workspaces,
         activeBusiness,
         isFirebaseLive: isFirebaseConfigured,
+        isFirestoreReady: isFirebaseConfigured && !cloudSyncError,
+        cloudSyncError,
         login,
         signup,
         resetPassword,

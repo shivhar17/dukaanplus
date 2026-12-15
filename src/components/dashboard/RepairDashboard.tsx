@@ -35,7 +35,7 @@ const REPAIR_STATUSES: RepairStatus[] = [
 ];
 
 export const RepairDashboard: React.FC<RepairDashboardProps> = ({ activeTab, onNavigateTab }) => {
-  const { activeBusiness, isFirebaseLive, createRepairJob, updateRepairStatus, addRepairService, deleteRepairService } =
+  const { activeBusiness, isFirestoreReady, createRepairJob, updateRepairStatus, addRepairService, deleteRepairService } =
     useApp();
 
   const [search, setSearch] = useState('');
@@ -106,7 +106,7 @@ export const RepairDashboard: React.FC<RepairDashboardProps> = ({ activeTab, onN
     return matchesQ && matchesStatus;
   });
 
-  const storeUrl = getShareableStoreUrl(activeBusiness, isFirebaseLive);
+  const storeUrl = getShareableStoreUrl(activeBusiness, isFirestoreReady);
 
   return (
     <div className="space-y-6">

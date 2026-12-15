@@ -23,7 +23,7 @@ const THEME_PRESETS = [
 ];
 
 export const StorefrontCustomizer: React.FC = () => {
-  const { activeBusiness, updateStorefront, isFirebaseLive } = useApp();
+  const { activeBusiness, updateStorefront, isFirestoreReady } = useApp();
   const qrContainerRef = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
   const [savedMsg, setSavedMsg] = useState('');
@@ -33,9 +33,9 @@ export const StorefrontCustomizer: React.FC = () => {
   const sf = profile.storefront;
 
   const baseStoreUrl = `${window.location.origin}/store/${profile.slug}`;
-  const isCustomLocal = !isFirebaseLive && !['biz-sharma-kirana', 'biz-glow-grace', 'biz-quickfix-care'].includes(profile.id);
-  const storeUrl = getShareableStoreUrl(activeBusiness, isFirebaseLive);
-  const storePath = getShareableStorePath(activeBusiness, isFirebaseLive);
+  const isCustomLocal = !isFirestoreReady && !['biz-sharma-kirana', 'biz-glow-grace', 'biz-quickfix-care'].includes(profile.id);
+  const storeUrl = getShareableStoreUrl(activeBusiness, isFirestoreReady);
+  const storePath = getShareableStorePath(activeBusiness, isFirestoreReady);
 
   const handleCopyUrl = () => {
     navigator.clipboard.writeText(storeUrl);

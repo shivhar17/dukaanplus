@@ -40,7 +40,7 @@ const APPOINTMENT_STATUSES: AppointmentStatus[] = [
 export const SalonDashboard: React.FC<SalonDashboardProps> = ({ activeTab, onNavigateTab }) => {
   const {
     activeBusiness,
-    isFirebaseLive,
+    isFirestoreReady,
     addSalonService,
     updateSalonService,
     deleteSalonService,
@@ -278,7 +278,7 @@ export const SalonDashboard: React.FC<SalonDashboardProps> = ({ activeTab, onNav
               <a
                 href={buildWhatsAppLink(
                   '',
-                  `Book your next salon appointment at ${profile.name} online! View services & available slots: ${getShareableStoreUrl(activeBusiness, isFirebaseLive)}`
+                  `Book your next salon appointment at ${profile.name} online! View services & available slots: ${getShareableStoreUrl(activeBusiness, isFirestoreReady)}`
                 )}
                 target="_blank"
                 rel="noreferrer"
