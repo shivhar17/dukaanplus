@@ -150,6 +150,7 @@ export const PublicStorefrontPage: React.FC = () => {
   const [loadingRemote, setLoadingRemote] = useState(false);
   const fetchedSlugRef = useRef<string | null>(null);
   const hydratedTokenRef = useRef<string | null>(null);
+  const confirmedCardRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (snapshotBiz && snapshotToken && hydratedTokenRef.current !== snapshotToken) {
@@ -408,6 +409,9 @@ export const PublicStorefrontPage: React.FC = () => {
       } catch {
         // ignore
       }
+      setTimeout(() => {
+        confirmedCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 60);
     }
     setSCustName('');
     setSCustPhone('');
@@ -887,7 +891,10 @@ export const PublicStorefrontPage: React.FC = () => {
               </div>
 
               {confirmedApt ? (
-                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-3 text-center">
+                <div
+                  ref={confirmedCardRef}
+                  className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-3 text-center"
+                >
                   <CheckCircle2 size={34} className="text-emerald-600 mx-auto" />
                   <h4 className="font-bold text-emerald-900">
                     Booking Confirmed! ({confirmedApt.bookingCode})

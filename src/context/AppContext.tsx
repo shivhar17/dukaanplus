@@ -720,9 +720,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (!isFirebaseConfigured || !db) return undefined;
       try {
         const q = query(collection(db, 'businesses'), where('profile.slug', '==', slug));
-        const snap = await getDocs(q);
-        if (snap.empty) return undefined;
+        const timeoutPromise = new Promise<null>((resolve) =>
+          setTimeout(() => resolve(null), 4000)
+        );
+        const snap = await Promise.race([getDocs(q), timeoutPromise]);
+        if (!snap || snap.empty) return undefined;
         const data = snap.docs[0].data() as BusinessWorkspaceData;
+        if (!data?.profile?.id) return undefined;
         setWorkspaces((prev) => ({ ...prev, [data.profile.id]: data }));
         return data;
       } catch {
@@ -740,7 +744,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       (snap) => {
         if (snap.exists()) {
           const remote = snap.data() as BusinessWorkspaceData;
-          setWorkspaces((prev) => ({ ...prev, [remote.profile.id]: remote }));
+          if (remote?.profile?.id) {
+            setWorkspaces((prev) => ({ ...prev, [remote.profile.id]: remote }));
+          }
         }
       },
       () => {
