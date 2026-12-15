@@ -734,16 +734,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     async (slug: string): Promise<BusinessWorkspaceData | undefined> => {
       if (!isFirebaseConfigured || !db) return undefined;
       try {
-        const q = query(collection(db, 'businesses'), where('profile.slug', '==', slug));
+        // Query by published == true so Firestore security rules allow public reads without needing a composite index
+        const q = query(
+          collection(db, 'businesses'),
+          where('profile.storefront.published', '==', true)
+        );
         const timeoutPromise = new Promise<null>((resolve) =>
           setTimeout(() => resolve(null), 4000)
         );
         const snap = await Promise.race([getDocs(q), timeoutPromise]);
         if (!snap || snap.empty) return undefined;
-        const data = snap.docs[0].data() as BusinessWorkspaceData;
-        if (!data?.profile?.id) return undefined;
-        setWorkspaces((prev) => ({ ...prev, [data.profile.id]: data }));
-        return data;
+        const matchDoc = snap.docs
+          .map((d) => d.data() as BusinessWorkspaceData)
+          .find((b) => b?.profile?.slug === slug);
+        if (!matchDoc?.profile?.id) return undefined;
+        setWorkspaces((prev) => ({ ...prev, [matchDoc.profile.id]: matchDoc }));
+        return matchDoc;
       } catch {
         return undefined;
       }
